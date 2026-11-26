@@ -2,7 +2,7 @@
 name: whatsapp/backup
 description: >-
   Utility e guida per processare, categorizzare e archiviare le esportazioni chat di WhatsApp (da iPhone/AirDrop)
-  su OneDrive (onedrive-michele:Backup/WhatsApp) o altro cloud rclone in modo incrementale e strutturato (Chat, Media, Docs).
+  su un cloud rclone (OneDrive o altro) in modo incrementale e strutturato (Chat, Media, Docs).
 ---
 
 # WhatsApp Backup & Archival Skill
@@ -13,16 +13,18 @@ Questa skill permette di archiviare in modo incrementale e pulito le chat e i re
 
 ## Variabili d'ambiente
 
-Nessuna variabile richiesta: la destinazione è il remote rclone passato con `--remote` (default `onedrive-michele:Backup/WhatsApp`).
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `WHATSAPP_REMOTE_BASE` | Sì | Destinazione rclone base (es. `remote:Backup/WhatsApp`), sovrascrivibile con `--remote` |
 
 ---
 
 ## 1. Struttura delle cartelle su Cloud
 
-Per ogni chat processata, l'archivio su OneDrive (`onedrive-michele:Backup/WhatsApp/`) viene organizzato secondo la convenzione concordata:
+Per ogni chat processata, l'archivio su cloud (`$WHATSAPP_REMOTE_BASE/`) viene organizzato secondo la convenzione concordata:
 
 ```text
-onedrive-michele:Backup/WhatsApp/<Nome Chat>/
+$WHATSAPP_REMOTE_BASE/<Nome Chat>/
   ├── Chat/
   │   ├── Archives/
   │   │   ├── chat_2026-10-22.txt # File grezzo originale esportato in data odierna
@@ -65,7 +67,7 @@ Lo script:
 2. Scompatta ed etichetta tutti i file in un'area di staging temporanea.
 3. Rinomina il file di testo in `Chat/chat_YYYY-MM-DD.txt`.
 4. Suddivide i media in `Media/Foto`, `Media/Video`, `Media/Audio` e i documenti in `Docs/`.
-5. Esegue `rclone copy` su `onedrive-michele:Backup/WhatsApp/<Nome Chat>/`.
+5. Esegue `rclone copy` su `$WHATSAPP_REMOTE_BASE/<Nome Chat>/`.
 6. Cancella automaticamente i file temporanei al termine.
 
 ### Opzioni utili
@@ -78,7 +80,7 @@ Lo script:
   ```bash
   python3 $USER_SKILLS_DIR/whatsapp/backup/cli.py archive "~/Downloads/archivio.zip" -n "Progetto Alpha"
   ```
-* `-r "remote:path"`: cambia destinazione (default: `onedrive-michele:Backup/WhatsApp`).
+* `-r "remote:path"`: cambia destinazione (default: variabile `WHATSAPP_REMOTE_BASE`).
 * `--no-media-subfolders`: raggruppa tutti i file multimediali direttamente in `Media/` senza le sottocartelle Foto/Video/Audio.
 
 ---

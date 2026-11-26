@@ -12,7 +12,7 @@ categorizes contents into:
       ├── Video/                  # Videos and GIFs (.mp4, .mov, etc.)
       └── Audio/                  # Voice notes and audio (.opus, .m4a, .mp3, etc.)
   - Docs/                         # Documents (PDF, Word, Excel, VCF, etc.)
-and uploads incrementally to cloud storage (default: onedrive-michele:Backup/WhatsApp/<ChatName>).
+and uploads incrementally to cloud storage (base: $WHATSAPP_REMOTE_BASE/<ChatName>).
 """
 
 import os
@@ -27,7 +27,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-DEFAULT_REMOTE_BASE = "onedrive-michele:Backup/WhatsApp"
+DEFAULT_REMOTE_BASE = os.environ.get("WHATSAPP_REMOTE_BASE", "")
 
 # Extensions mapping
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".heic", ".webp", ".gif", ".tiff", ".bmp"}
@@ -344,7 +344,7 @@ def main():
     parser.add_argument(
         "-r", "--remote",
         default=DEFAULT_REMOTE_BASE,
-        help=f"Destinazione remota rclone base (default: {DEFAULT_REMOTE_BASE})"
+        help="Destinazione remota rclone base (default: variabile WHATSAPP_REMOTE_BASE)."
     )
     parser.add_argument("--dry-run", action="store_true", help="Simula l'operazione senza trasferire file")
     parser.add_argument("--keep-staging", action="store_true", help="Mantieni i file temporanei locali per verifica")
@@ -355,6 +355,8 @@ def main():
     )
 
     args = parser.parse_args()
+    if not args.remote:
+        parser.error("Specifica --remote oppure imposta la variabile d'ambiente WHATSAPP_REMOTE_BASE.")
     ret = organize_and_upload(
         source=args.source,
         chat_name=args.name,

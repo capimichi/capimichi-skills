@@ -29,8 +29,13 @@ class PaperlessClient:
             base_url
             or os.environ.get("PAPERLESS_BASE_URL")
             or os.environ.get("PAPERLESS_URL")
-            or "https://paperless.michelecapicchioni.com"
+            or ""
         ).rstrip("/")
+
+        if not self.base_url:
+            raise ValueError(
+                "Variabile PAPERLESS_BASE_URL (o PAPERLESS_URL) non impostata nell'ambiente."
+            )
 
         self.api_key = (
             api_key
@@ -41,7 +46,7 @@ class PaperlessClient:
 
         if not self.api_key:
             raise ValueError(
-                "❌ Credenziali Paperless non trovate nelle variabili d'ambiente!\n"
+                "Credenziali Paperless non trovate nelle variabili d'ambiente!\n"
                 "Assicurati che PAPERLESS_API_KEY (o PAPERLESS_TOKEN) sia esportata."
             )
 

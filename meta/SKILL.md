@@ -28,6 +28,8 @@ Le credenziali si leggono dalle variabili d'ambiente:
 | Variabile | Descrizione |
 | :--- | :--- |
 | `META_EMAIL` | Email dell'account Facebook/Meta |
+| `META_AD_ACCOUNT_ID` | ID dell'account pubblicitario (`act`) usato da `billing`, `ads-manager` e `status` |
+| `META_ASSET_ID` | Asset ID della Business Suite usato da `suite` e `status` |
 | `META_PASSWORD` | Password dell'account |
 
 Lo script [login.py](file://$USER_SKILLS_DIR/meta/login.py) usa queste variabili per pre-compilare il form di accesso su Facebook.
@@ -62,7 +64,7 @@ python3 $USER_SKILLS_DIR/meta/cli.py billing
 # 4. Apertura interfaccia pagamenti per inserimento carta o PayPal
 python3 $USER_SKILLS_DIR/meta/cli.py billing --open-ui
 
-# 5. Apertura diretta di Ads Manager (Account #1116925509636183)
+# 5. Apertura diretta di Ads Manager (account da META_AD_ACCOUNT_ID)
 python3 $USER_SKILLS_DIR/meta/cli.py ads-manager
 
 # 6. Apertura Meta Business Suite
@@ -71,14 +73,11 @@ python3 $USER_SKILLS_DIR/meta/cli.py suite
 
 ---
 
-## 🏢 5. Asset e Account Pubblicitari Rilevati
+## 🏢 5. Asset e Account Pubblicitari
 
-Dalla verifica automatica della sessione autenticata risultano attivi e accessibili i seguenti asset:
+Gli identificativi non sono cablati nella skill: si leggono dalle variabili d'ambiente.
 
-*   **Meta Business Suite:** [business.facebook.com/latest/home](https://business.facebook.com/latest/home?asset_id=918101574729792)
-    *   **Pagina Principale:** *Naturale e sostenibile*
-    *   **Asset ID:** `918101574729792`
-*   **Gestione Inserzioni (Ads Manager):** [adsmanager.facebook.com](https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=1116925509636183)
-    *   **ID Account Pubblicitario (`act`):** `1116925509636183`
+*   **Meta Business Suite:** `https://business.facebook.com/latest/home?asset_id=$META_ASSET_ID`
+*   **Gestione Inserzioni (Ads Manager):** `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=$META_AD_ACCOUNT_ID`
 *   **Fatturazione e Metodi di Pagamento:** [business.facebook.com/billing_hub](https://business.facebook.com/billing_hub/payment_settings/)
 

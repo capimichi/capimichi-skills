@@ -1,3 +1,4 @@
+import os
 import sys
 import time
 from pathlib import Path
@@ -8,10 +9,12 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from meta.browser import launch_meta_browser
 
-AD_ACCOUNT_ID = "1116925509636183"
+AD_ACCOUNT_ID = os.environ.get("META_AD_ACCOUNT_ID", "")
 BILLING_URL = f"https://business.facebook.com/latest/billing_hub/payment_settings/?payment_account_id={AD_ACCOUNT_ID}&asset_id={AD_ACCOUNT_ID}&nav_ref=billing_hub"
 
 def open_billing():
+    if not AD_ACCOUNT_ID:
+        sys.exit("❌ Variabile d'ambiente META_AD_ACCOUNT_ID non impostata.")
     print(f"Apertura interfaccia pagamenti Meta Ads: {BILLING_URL}")
     context = launch_meta_browser(headless=False)
     page = context.pages[0] if context.pages else context.new_page()

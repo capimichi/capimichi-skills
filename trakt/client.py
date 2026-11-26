@@ -16,18 +16,28 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 }
 
-CLIENT_ID_DEFAULT = "AuiiHzPF9DJxb9dBK9caSzaAUI2qOb-hFzglEZ2SAG0"
-CLIENT_SECRET_DEFAULT = "4h-B4Jk0Xz-Meyt9QKMSRMqmiRnPyS5xmRDN3VZrzjY"
 REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
+
+
+def get_client_credentials() -> tuple[str, str]:
+    """Legge le credenziali OAuth dell'app Trakt dalle variabili d'ambiente."""
+    client_id = os.environ.get("TRAKT_CLIENT_ID")
+    client_secret = os.environ.get("TRAKT_CLIENT_SECRET")
+    if not client_id or not client_secret:
+        sys.exit(
+            "❌ Variabili TRAKT_CLIENT_ID e TRAKT_CLIENT_SECRET non impostate nell'ambiente."
+        )
+    return client_id, client_secret
 
 
 def load_trakt_config() -> dict:
     token = os.environ.get("TRAKT_ACCESS_TOKEN")
     if not token:
         sys.exit("❌ Variabile d'ambiente TRAKT_ACCESS_TOKEN non impostata.")
+    client_id, client_secret = get_client_credentials()
     return {
-        "client_id": os.environ.get("TRAKT_CLIENT_ID", CLIENT_ID_DEFAULT),
-        "client_secret": os.environ.get("TRAKT_CLIENT_SECRET", CLIENT_SECRET_DEFAULT),
+        "client_id": client_id,
+        "client_secret": client_secret,
         "access_token": token,
         "refresh_token": os.environ.get("TRAKT_REFRESH_TOKEN", "")
     }
@@ -44,7 +54,8 @@ def load_nuvio_config() -> dict:
     }
 
 
-def exchange_code_for_token(code: str, client_id: str = CLIENT_ID_DEFAULT, client_secret: str = CLIENT_SECRET_DEFAULT) -> dict:
+def exchange_code_for_token(code: str) -> dict:
+    client_id, client_secret = get_client_credentials()
     token_data = {
         "code": code.strip(),
         "client_id": client_id,

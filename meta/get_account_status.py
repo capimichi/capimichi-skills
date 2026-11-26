@@ -1,3 +1,4 @@
+import os
 import sys
 import time
 from pathlib import Path
@@ -10,11 +11,13 @@ if str(PROJECT_ROOT) not in sys.path:
 from meta.paths import get_cache_dir
 from meta.browser import launch_meta_browser
 
-AD_ACCOUNT_ID = "1116925509636183"
+AD_ACCOUNT_ID = os.environ.get("META_AD_ACCOUNT_ID", "")
 BILLING_URL = f"https://business.facebook.com/billing_hub/payment_settings?act={AD_ACCOUNT_ID}"
 ADSMANAGER_BILLING_URL = f"https://adsmanager.facebook.com/adsmanager/billing/payment_settings?act={AD_ACCOUNT_ID}"
 
 def inspect_billing(headless: bool = True):
+    if not AD_ACCOUNT_ID:
+        sys.exit("❌ Variabile d'ambiente META_AD_ACCOUNT_ID non impostata.")
     cache_dir = get_cache_dir()
     print("=" * 60)
     print("VERIFICA STATO ACCOUNT E METODI DI PAGAMENTO META")

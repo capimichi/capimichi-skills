@@ -5,6 +5,7 @@ Automazione e navigazione su Facebook, Meta Business Suite e Ads Manager tramite
 """
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
@@ -15,11 +16,28 @@ repo_root = current_dir.parent
 if str(repo_root) not in sys.path:
     sys.path.insert(0, str(repo_root))
 
-AD_ACCOUNT_ID = "1116925509636183"
-ASSET_ID = "918101574729792"
-BM_HOME_URL = f"https://business.facebook.com/latest/home?asset_id={ASSET_ID}"
-ADSMANAGER_URL = f"https://adsmanager.facebook.com/adsmanager/manage/campaigns?act={AD_ACCOUNT_ID}"
-BILLING_URL = f"https://business.facebook.com/latest/billing_hub/payment_settings/?payment_account_id={AD_ACCOUNT_ID}&asset_id={AD_ACCOUNT_ID}&nav_ref=billing_hub"
+def env(name: str) -> str:
+    """Legge una variabile d'ambiente obbligatoria, con errore esplicito."""
+    value = os.environ.get(name)
+    if not value:
+        sys.exit(f"❌ Variabile d'ambiente {name} non impostata.")
+    return value
+
+
+def asset_id() -> str:
+    return env("META_ASSET_ID")
+
+
+def ad_account_id() -> str:
+    return env("META_AD_ACCOUNT_ID")
+
+
+def bm_home_url() -> str:
+    return f"https://business.facebook.com/latest/home?asset_id={asset_id()}"
+
+
+def adsmanager_url() -> str:
+    return f"https://adsmanager.facebook.com/adsmanager/manage/campaigns?act={ad_account_id()}"
 
 
 def cmd_login(args: argparse.Namespace) -> int:
@@ -38,7 +56,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     context = launch_meta_browser(headless=not args.visible)
     try:
         page = context.pages[0] if context.pages else context.new_page()
-        page.goto(BM_HOME_URL, wait_until="domcontentloaded", timeout=25000)
+        page.goto(bm_home_url(), wait_until="domcontentloaded", timeout=25000)
         time.sleep(4)
         if "login" not in page.url and ("business.facebook.com" in page.url or "meta" in page.url):
             print("🟢 Sessione attiva e autenticata su Meta Business Suite!")
@@ -84,11 +102,12 @@ def cmd_ads_manager(args: argparse.Namespace) -> int:
     """Apre o verifica la schermata di Gestione Inserzioni (Ads Manager)."""
     from meta.browser import launch_meta_browser
 
-    print(f"Apertura Meta Ads Manager (Account #{AD_ACCOUNT_ID})...")
+    url = adsmanager_url()
+    print(f"Apertura Meta Ads Manager (Account #{ad_account_id()})...")
     context = launch_meta_browser(headless=not args.open_ui)
     page = context.pages[0] if context.pages else context.new_page()
-    page.goto(ADSMANAGER_URL)
-    print(f"Ads Manager aperto su: {ADSMANAGER_URL}")
+    page.goto(url)
+    print(f"Ads Manager aperto su: {url}")
 
     if args.open_ui:
         _keep_open(context)
@@ -99,10 +118,11 @@ def cmd_suite(args: argparse.Namespace) -> int:
     """Apre Meta Business Suite per la gestione di pagine e risorse."""
     from meta.browser import launch_meta_browser
 
-    print(f"Apertura Meta Business Suite (Asset #{ASSET_ID})...")
+    url = bm_home_url()
+    print(f"Apertura Meta Business Suite (Asset #{asset_id()})...")
     context = launch_meta_browser(headless=not args.open_ui)
     page = context.pages[0] if context.pages else context.new_page()
-    page.goto(BM_HOME_URL)
+    page.goto(url)
 
     if args.open_ui:
         _keep_open(context)

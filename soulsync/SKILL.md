@@ -4,37 +4,53 @@ Questa guida raccoglie le conoscenze architetturali, diagnostiche e operative pe
 
 ---
 
+## 0. Variabili d'ambiente
+
+La skill non contiene host, URL o percorsi del server: tutto arriva dall'ambiente.
+
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `SOULSYNC_URL` | Sì | URL base dell'istanza (API REST) |
+| `SOULSYNC_API_KEY` | Sì | Token API (`Authorization: Bearer <token>`) |
+| `SOULSYNC_SSH_HOST` | Sì | Destinazione SSH del server (es. `user@host`) |
+| `SOULSYNC_DB_PATH` | Per `wishlist export` | Percorso del database SQLite sul server |
+| `SOULSYNC_LOG_PATH` | Per `logs` | Percorso del file di log sul server |
+
+Dipendenze: `pip install -r $USER_SKILLS_DIR/soulsync/requirements.txt`.
+
+---
+
 ## 1. Architettura & Deployment
 
-* **Host del server:** `192.168.1.100` (`root@192.168.1.100`)
+* **Host del server:** variabile `SOULSYNC_SSH_HOST`
 * **Container Docker:** `soulsync-webui`
-* **Cartella radice sul server:** `/home/capimichi/docker/soulsync`
+* **Cartella radice sul server:** indicata dal deployment (vedi `SOULSYNC_LOG_PATH` per i log)
 * **Database SQLite:** 
   * Volume Docker: `soulsync_soulsync_database`
-  * Percorso Host: `/var/lib/docker/volumes/soulsync_soulsync_database/_data/music_library.db`
+  * Percorso Host: variabile `SOULSYNC_DB_PATH`
   * Percorso Container: `/app/data/music_library.db`
 * **Storage Musicale (Mounts):**
   * Host Libreria: `/mnt/wd/media/audio/navidrome` $\rightarrow$ Container SoulSync: `/app/Transfer`
   * Host Import (Staging): `/mnt/wd/media/audio/import` $\rightarrow$ Container SoulSync: `/app/Staging`
   * Container Navidrome: `/music` (sola lettura su `/mnt/wd/media/audio/navidrome`)
-* **File di Configurazione:** `/home/capimichi/docker/soulsync/config/config.json`
+* **File di Configurazione:** nella cartella radice del deployment
 
 ---
 
 ## 2. Consultazione Log & Monitoraggio
 
-I log applicativi di SoulSync vengono scritti sul file `/app/logs/app.log` (mappato sull'host in `/home/capimichi/docker/soulsync/logs/app.log`).
+I log applicativi di SoulSync vengono scritti nel container in `/app/logs/app.log`; sul server il file è indicato da `SOULSYNC_LOG_PATH`.
 
 ### Comandi diagnostici rapidi:
 ```bash
 # Vedere gli ultimi log in tempo reale
-ssh root@192.168.1.100 "tail -f /home/capimichi/docker/soulsync/logs/app.log"
+ssh "$SOULSYNC_SSH_HOST" "tail -f \"$SOULSYNC_LOG_PATH\""
 
 # Filtrare per errori e warning recenti
-ssh root@192.168.1.100 "grep -E 'ERROR|WARNING' /home/capimichi/docker/soulsync/logs/app.log | tail -n 50"
+ssh "$SOULSYNC_SSH_HOST" "grep -E 'ERROR|WARNING' \"$SOULSYNC_LOG_PATH\" | tail -n 50"
 
 # Monitorare i log diretti del container
-ssh root@192.168.1.100 "docker logs --tail 100 -f soulsync-webui"
+ssh "$SOULSYNC_SSH_HOST" "docker logs --tail 100 -f soulsync-webui"
 ```
 
 ---
@@ -52,7 +68,7 @@ Quando si esegue il job **Dead File Cleaner** o **Orphan File Detector** in Soul
 3. **Mancata corrispondenza nel Resolver:** SoulSync memorizza il percorso virtuale nel database (`tracks.file_path`). Quando il Dead File Cleaner cerca quel file in `/app/Transfer`, fallisce per discrepanza sia del nome cartella dell'album sia del prefisso del disco. La soglia di sicurezza di SoulSync blocca l'operazione se oltre il 50% dei brani risulta non trovato.
 
 ### La Soluzione Definitiva:
-1. Accedere alla **Web UI di Navidrome** (es. `https://navidrome.michelecapicchioni.com`).
+1. Accedere alla **Web UI di Navidrome** dell'istanza.
 2. Cliccare sull'icona del proprio **Profilo** in alto a destra $\rightarrow$ **Players** (Lettori).
 3. Selezionare il client **SoulSync** nella lista dei dispositivi connessi.
 4. Abilitare l'opzione **`Report Real Path`** (Invia percorsi reali).
@@ -98,7 +114,7 @@ python3 $USER_SKILLS_DIR/soulsync/cli.py wishlist list
 
 ## 6. API REST di SoulSync (Wishlist & Automazione)
 
-* **URL Base:** `https://soulsync.michelecapicchioni.com`
+* **URL Base:** variabile `SOULSYNC_URL`
 * **Autenticazione:** `Authorization: Bearer <API_KEY>` (letta dalla variabile d'ambiente `SOULSYNC_API_KEY`)
 
 ### Endpoint Principali:

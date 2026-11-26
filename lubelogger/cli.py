@@ -28,6 +28,6 @@ if __name__ == "__main__":
         sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(130)
-    except RuntimeError as exc:
+    except (RuntimeError, ValueError) as exc:
         print(f"❌ Errore LubeLogger: {exc}", file=sys.stderr)
         sys.exit(1)

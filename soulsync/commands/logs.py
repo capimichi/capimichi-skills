@@ -2,15 +2,16 @@
 """Consultazione e monitoraggio dei log applicativi di SoulSync."""
 
 import argparse
+import os
 import subprocess
-
-DEFAULT_SSH_HOST = "root@192.168.1.100"
-DEFAULT_LOG_PATH = "/home/capimichi/docker/soulsync/logs/app.log"
 
 
 def cmd_logs(args: argparse.Namespace) -> int:
     """Mostra o segue i log applicativi sul server."""
-    log_path = DEFAULT_LOG_PATH
+    from client import DEFAULT_SSH_HOST, require
+
+    host = require(args.host or DEFAULT_SSH_HOST, "SOULSYNC_SSH_HOST")
+    log_path = require(os.environ.get("SOULSYNC_LOG_PATH", ""), "SOULSYNC_LOG_PATH")
     if args.errors:
         remote_cmd = f"grep -E 'ERROR|WARNING' {log_path} | tail -n {args.lines}"
     elif args.follow:
@@ -19,7 +20,7 @@ def cmd_logs(args: argparse.Namespace) -> int:
         remote_cmd = f"tail -n {args.lines} {log_path}"
 
     try:
-        subprocess.run(["ssh", args.host, remote_cmd])
+        subprocess.run(["ssh", host, remote_cmd])
     except KeyboardInterrupt:
         print("\nInterrotto.")
         return 130
@@ -52,7 +53,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     )
     parser.add_argument(
         "--host",
-        default=DEFAULT_SSH_HOST,
-        help="Host SSH del server.",
+        default=os.environ.get("SOULSYNC_SSH_HOST", ""),
+        help="Host SSH del server (default: variabile SOULSYNC_SSH_HOST).",
     )
     parser.set_defaults(func=cmd_logs)

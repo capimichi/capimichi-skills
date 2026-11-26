@@ -2,13 +2,15 @@
 """Strumentazione MCP per importazione e catalogazione brani."""
 
 import argparse
+import os
 
-DEFAULT_SSH_HOST = "root@192.168.1.100"
+DEFAULT_SSH_HOST = os.environ.get("SOULSYNC_SSH_HOST", "")
 
 
 def _run(arguments: list[str], host: str) -> int:
-    from client import run_mcp_command
+    from client import DEFAULT_SSH_HOST as ENV_SSH_HOST, require, run_mcp_command
 
+    host = require(host or ENV_SSH_HOST, "SOULSYNC_SSH_HOST")
     print(run_mcp_command(arguments, ssh_host=host))
     return 0
 
@@ -51,7 +53,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     scan.add_argument("directory_path", help="Cartella di staging sul server.")
     scan.add_argument("--limit", type=int, default=20, metavar="N", help="Numero massimo di file da scansionare.")
     scan.add_argument("--offset", type=int, default=0, metavar="N", help="Offset di partenza.")
-    scan.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server.")
+    scan.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server (default: variabile SOULSYNC_SSH_HOST).")
     scan.set_defaults(func=cmd_scan)
 
     identify = sub.add_parser(
@@ -59,7 +61,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         help="Tenta l'identificazione automatica di un singolo file musicale.",
     )
     identify.add_argument("file_path", help="Percorso del file musicale sul server.")
-    identify.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server.")
+    identify.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server (default: variabile SOULSYNC_SSH_HOST).")
     identify.set_defaults(func=cmd_identify)
 
     search = sub.add_parser(
@@ -72,7 +74,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         default="deezer",
         help="Sorgente metadati (es. deezer, spotify, musicbrainz).",
     )
-    search.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server.")
+    search.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server (default: variabile SOULSYNC_SSH_HOST).")
     search.set_defaults(func=cmd_search)
 
     tracklist = sub.add_parser("tracklist", help="Restituisce la tracklist di un album.")
@@ -82,7 +84,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         default="deezer",
         help="Sorgente metadati (es. deezer, spotify).",
     )
-    tracklist.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server.")
+    tracklist.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server (default: variabile SOULSYNC_SSH_HOST).")
     tracklist.set_defaults(func=cmd_tracklist)
 
     fuzzy = sub.add_parser(
@@ -92,7 +94,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     fuzzy.add_argument("file_path", help="Percorso del file musicale sul server.")
     fuzzy.add_argument("album_id", help="Identificativo dell'album.")
     fuzzy.add_argument("--source", default="deezer", help="Sorgente metadati.")
-    fuzzy.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server.")
+    fuzzy.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server (default: variabile SOULSYNC_SSH_HOST).")
     fuzzy.set_defaults(func=cmd_fuzzy_match)
 
     import_track = sub.add_parser(
@@ -103,5 +105,5 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     import_track.add_argument("album_id", help="Identificativo dell'album.")
     import_track.add_argument("source", help="Sorgente metadati (es. deezer).")
     import_track.add_argument("track_index", type=int, help="Indice della traccia nell'album.")
-    import_track.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server.")
+    import_track.add_argument("--host", default=DEFAULT_SSH_HOST, help="Host SSH del server (default: variabile SOULSYNC_SSH_HOST).")
     import_track.set_defaults(func=cmd_import_track)
