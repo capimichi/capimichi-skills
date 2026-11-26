@@ -23,14 +23,14 @@ Tutti i dati e i profili browser persistenti risiedono nella home dell'utente (`
 
 ## 🔑 2. Credenziali & Configurazione
 
-Le credenziali per l'accesso del profilo designato (Marcello Ferrari) sono memorizzate localmente in `~/.zshrc.local`:
+Le credenziali si leggono dalle variabili d'ambiente:
 
-```bash
-export META_EMAIL="marcelloferrari627@outlook.it"
-export META_PASSWORD="..."
-```
+| Variabile | Descrizione |
+| :--- | :--- |
+| `META_EMAIL` | Email dell'account Facebook/Meta |
+| `META_PASSWORD` | Password dell'account |
 
-Lo script [login.py](file://$USER_SKILLS_DIR/meta/login.py) legge automaticamente queste variabili d'ambiente (o direttamente il file `.zshrc.local`) per pre-compilare il form di accesso su Facebook.
+Lo script [login.py](file://$USER_SKILLS_DIR/meta/login.py) usa queste variabili per pre-compilare il form di accesso su Facebook.
 
 ---
 
@@ -38,7 +38,7 @@ Lo script [login.py](file://$USER_SKILLS_DIR/meta/login.py) legge automaticament
 
 Tutte le operazioni frequenti sono unificate in [cli.py](file://$USER_SKILLS_DIR/meta/cli.py):
 
-*   **[cli.py](file://$USER_SKILLS_DIR/meta/cli.py)**: Entrypoint Click (`login`, `status`, `billing`, `ads-manager`, `suite`).
+*   **[cli.py](file://$USER_SKILLS_DIR/meta/cli.py)**: Entrypoint argparse (`login`, `status`, `billing`, `ads-manager`, `suite`).
 *   [paths.py](file://$USER_SKILLS_DIR/meta/paths.py): Helper per calcolare i percorsi XDG con home utente dinamica (`~`).
 *   [browser.py](file://$USER_SKILLS_DIR/meta/browser.py): Factory per istanziare CloakBrowser agganciandosi automaticamente alla cartella `~/.local/share/meta/browser_session`.
 *   [login.py](file://$USER_SKILLS_DIR/meta/login.py): Script interattivo (finestra visibile) per effettuare il login, gestire verifiche/2FA e verificare l'approdo su Meta Business Suite.
@@ -51,22 +51,22 @@ Tutte le operazioni frequenti sono unificate in [cli.py](file://$USER_SKILLS_DIR
 
 ```bash
 # 1. Login interattivo (finestra visibile con pre-compilazione credenziali)
-python3 meta/cli.py login
+python3 $USER_SKILLS_DIR/meta/cli.py login
 
 # 2. Verifica dello stato di autenticazione sessione
-python3 meta/cli.py status
+python3 $USER_SKILLS_DIR/meta/cli.py status
 
 # 3. Ispezione stato contabile e metodi di pagamento (headless)
-python3 meta/cli.py billing
+python3 $USER_SKILLS_DIR/meta/cli.py billing
 
 # 4. Apertura interfaccia pagamenti per inserimento carta o PayPal
-python3 meta/cli.py billing --open-ui
+python3 $USER_SKILLS_DIR/meta/cli.py billing --open-ui
 
 # 5. Apertura diretta di Ads Manager (Account #1116925509636183)
-python3 meta/cli.py ads-manager
+python3 $USER_SKILLS_DIR/meta/cli.py ads-manager
 
 # 6. Apertura Meta Business Suite
-python3 meta/cli.py suite
+python3 $USER_SKILLS_DIR/meta/cli.py suite
 ```
 
 ---

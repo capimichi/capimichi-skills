@@ -4,77 +4,68 @@ Lucida.to CLI Entrypoint.
 Automazione e download di tracce musicali da Lucida.to tramite CloakBrowser.
 """
 
+import argparse
+import asyncio
 import os
 import sys
-import asyncio
 from pathlib import Path
 
 current_dir = Path(__file__).resolve().parent
 if str(current_dir) not in sys.path:
     sys.path.insert(0, str(current_dir))
 
-try:
-    import click
-except ImportError:
-    sys.exit("Errore: modulo 'click' non trovato. Installa le dipendenze richieste eseguendo: pip install click")
 
-
-@click.group(help="CLI per l'automazione del download musicale da Lucida.to.")
-def cli():
-    pass
-
-
-@cli.command(name="track", help="Scarica un singolo brano musicale da un URL supportato (es. Spotify, Amazon Music).")
-@click.argument("track_url")
-@click.option("--output-dir", "-o", default="~/Downloads", help="Cartella di destinazione del download (default: ~/Downloads).")
-@click.option("--visible", is_flag=True, default=False, help="Mostra il browser durante il download (default: True per Cloudflare).")
-def track_cmd(track_url: str, output_dir: str, visible: bool):
+def cmd_track(args: argparse.Namespace) -> int:
+    """Scarica un singolo brano da un URL supportato."""
     try:
         from cloakbrowser import launch_persistent_context
     except ImportError:
-        sys.exit("Errore: modulo 'cloakbrowser' non trovato. Esegui: pip install cloakbrowser")
+        print(
+            "Errore: modulo 'cloakbrowser' non trovato. "
+            "Installa le dipendenze: pip install -r $USER_SKILLS_DIR/lucida.to/requirements.txt",
+            file=sys.stderr,
+        )
+        return 1
 
-    dest_dir = os.path.expanduser(output_dir)
+    dest_dir = os.path.expanduser(args.output_dir)
     os.makedirs(dest_dir, exist_ok=True)
 
     xdg_data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
     profile_dir = os.path.join(xdg_data, "browser-profiles", "lucida")
 
-    click.echo(f"Avvio browser con profilo: {profile_dir}")
-    context = launch_persistent_context(profile_dir, headless=not visible)
+    print(f"Avvio browser con profilo: {profile_dir}")
+    context = launch_persistent_context(profile_dir, headless=not args.visible)
     page = context.new_page()
     page.set_viewport_size({"width": 1280, "height": 800})
 
     try:
-        click.echo("Navigazione su https://lucida.to/...")
+        print("Navigazione su https://lucida.to/...")
         page.goto("https://lucida.to/")
 
-        click.echo("Attesa del caricamento interfaccia / Cloudflare...")
+        print("Attesa del caricamento interfaccia / Cloudflare...")
         page.wait_for_selector("#download", timeout=60000)
 
-        click.echo(f"Inserimento URL: {track_url}")
-        search_input = page.locator("#download")
-        search_input.fill(track_url)
+        print(f"Inserimento URL: {args.track_url}")
+        page.locator("#download").fill(args.track_url)
 
-        go_button = page.locator("#go")
-        go_button.click()
+        page.locator("#go").click()
         page.wait_for_timeout(3000)
 
         error_locator = page.locator("text=/An error occur/i")
         download_locator = page.locator(".download-button").or_(page.locator("text=/scarica traccia/i"))
         combined_locator = error_locator.or_(download_locator)
 
-        click.echo("Elaborazione in corso...")
+        print("Elaborazione in corso...")
         combined_locator.first.wait_for(state="visible", timeout=90000)
 
         if error_locator.is_visible():
-            click.echo("❌ Errore: il server Lucida ha restituito un errore per questo brano.")
-            return
+            print("❌ Errore: il server Lucida ha restituito un errore per questo brano.")
+            return 0
 
         if download_locator.first.is_visible():
-            click.echo("Brano pronto! Avvio del download...")
+            print("Brano pronto! Avvio del download...")
             downloads = []
-            page.on("download", lambda d: downloads.append(d))
+            page.on("download", lambda download: downloads.append(download))
             download_locator.first.evaluate("el => el.click()")
 
             error_appeared = False
@@ -87,42 +78,68 @@ def track_cmd(track_url: str, output_dir: str, visible: bool):
                     break
 
             if error_appeared or not downloads:
-                click.echo("❌ Errore o timeout durante l'avvio del download.")
-                return
+                print("❌ Errore o timeout durante l'avvio del download.")
+                return 0
 
             download = downloads[0]
             dest_file = os.path.join(dest_dir, download.suggested_filename)
             download.save_as(dest_file)
-            click.echo(f"✅ Download completato: {dest_file}")
+            print(f"✅ Download completato: {dest_file}")
     finally:
         context.close()
+    return 0
 
 
-@cli.command(name="batch", help="Esegue il download in batch da file CSV (es. wishlist_tracks.csv).")
-@click.option("--csv", "csv_path", default="~/Downloads/wishlist_tracks.csv", help="Percorso del file CSV.")
-@click.option("--output-dir", "-o", default="~/Downloads", help="Directory base di salvataggio.")
-@click.option("--skip", type=int, default=0, help="Numero di brani iniziali da saltare.")
-@click.option("--limit", "-l", type=int, default=None, help="Limite di brani da elaborare.")
-@click.option("--group-albums", is_flag=True, default=False, help="Salva in cartelle <Artista>/<Album>/.")
-@click.option("--album", default=None, help="Filtra per album specifico.")
-@click.option("--artist", default=None, help="Filtra per artista specifico.")
-@click.option("--no-resume", is_flag=True, default=False, help="Non riprendere dai brani già scaricati.")
-def batch_cmd(csv_path: str, output_dir: str, skip: int, limit: int, group_albums: bool, album: str, artist: str, no_resume: bool):
+def cmd_batch(args: argparse.Namespace) -> int:
+    """Esegue il download in batch da file CSV."""
     from batch_downloader import run_pipeline
-    resolved_csv = os.path.expanduser(csv_path)
-    resolved_out = os.path.expanduser(output_dir)
 
     asyncio.run(run_pipeline(
-        csv_path=resolved_csv,
-        output_dir=resolved_out,
-        limit=limit,
-        skip=skip,
-        resume=not no_resume,
-        group_albums=group_albums,
-        filter_album=album,
-        filter_artist=artist,
+        csv_path=os.path.expanduser(args.csv_path),
+        output_dir=os.path.expanduser(args.output_dir),
+        limit=args.limit,
+        skip=args.skip,
+        resume=not args.no_resume,
+        group_albums=args.group_albums,
+        filter_album=args.album,
+        filter_artist=args.artist,
     ))
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="cli.py",
+        description="CLI per l'automazione del download musicale da Lucida.to.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True, metavar="<comando>")
+
+    track = sub.add_parser("track", help="Scarica un singolo brano da un URL supportato (es. Spotify, Amazon Music).")
+    track.add_argument("track_url", help="URL del brano da scaricare.")
+    track.add_argument("-o", "--output-dir", default="~/Downloads", help="Cartella di destinazione (default: ~/Downloads).")
+    track.add_argument("--visible", action="store_true", help="Mostra il browser durante il download (default: headless).")
+    track.set_defaults(func=cmd_track)
+
+    batch = sub.add_parser("batch", help="Esegue il download in batch da file CSV (es. wishlist_tracks.csv).")
+    batch.add_argument("--csv", dest="csv_path", default="~/Downloads/wishlist_tracks.csv", help="Percorso del file CSV.")
+    batch.add_argument("-o", "--output-dir", default="~/Downloads", help="Directory base di salvataggio.")
+    batch.add_argument("--skip", type=int, default=0, metavar="N", help="Numero di brani iniziali da saltare.")
+    batch.add_argument("-l", "--limit", type=int, default=None, metavar="N", help="Limite di brani da elaborare.")
+    batch.add_argument("--group-albums", action="store_true", help="Salva in cartelle <Artista>/<Album>/.")
+    batch.add_argument("--album", default=None, help="Filtra per album specifico.")
+    batch.add_argument("--artist", default=None, help="Filtra per artista specifico.")
+    batch.add_argument("--no-resume", action="store_true", help="Non riprendere dai brani già scaricati.")
+    batch.set_defaults(func=cmd_batch)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
 
 
 if __name__ == "__main__":
-    cli()
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)

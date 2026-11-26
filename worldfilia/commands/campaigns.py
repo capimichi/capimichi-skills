@@ -1,49 +1,62 @@
-"""
-Worldfilia Campaigns Commands.
-"""
+#!/usr/bin/env python3
+"""Gestione e consultazione campagne Worldfilia tramite API ufficiale."""
 
-import click
-
-
-@click.group(name="campaigns", help="Gestione e consultazione campagne Worldfilia tramite API ufficiale.")
-def campaigns_group():
-    pass
+import argparse
 
 
-@campaigns_group.command(name="list", help="Elenca le campagne disponibili con filtri opzionali.")
-@click.option("--limit", "-l", type=int, default=15, help="Numero di campagne da mostrare (default: 15).")
-@click.option("--search", "-s", type=str, help="Filtra per nome campagna.")
-@click.option("--top", is_flag=True, help="Ordina per ranking decrescente.")
-def list_campaigns(limit: int, search: str, top: bool):
-    from worldfilia.api_client import WorldfiliaAPI
+def cmd_list(args: argparse.Namespace) -> int:
+    """Elenca le campagne disponibili con filtri opzionali."""
+    from api_client import WorldfiliaAPI
+
     api = WorldfiliaAPI()
 
-    where = {"name": {"contains": search}} if search else None
-    order_by = {"ranking_value": "desc"} if top else {"id": "desc"}
+    where = {"name": {"contains": args.search}} if args.search else None
+    order_by = {"ranking_value": "desc"} if args.top else {"id": "desc"}
 
-    click.echo("=" * 70)
-    click.echo("WORLDFILIA - CAMPAGNE DISPONIBILI (OFFICIAL API)")
-    click.echo("=" * 70)
-    if search:
-        click.echo(f"Filtro ricerca: '{search}'")
-    click.echo(f"Ordinamento: {'Ranking decrescente' if top else 'ID decrescente'} | Limite: {limit}")
-    click.echo("-" * 70)
+    print("=" * 70)
+    print("WORLDFILIA - CAMPAGNE DISPONIBILI (OFFICIAL API)")
+    print("=" * 70)
+    if args.search:
+        print(f"Filtro ricerca: '{args.search}'")
+    print(f"Ordinamento: {'Ranking decrescente' if args.top else 'ID decrescente'} | Limite: {args.limit}")
+    print("-" * 70)
 
-    campaigns = api.get_campaigns(take=limit, where=where, order_by=order_by)
+    campaigns = api.get_campaigns(take=args.limit, where=where, order_by=order_by)
     if not campaigns:
-        click.echo("Nessuna campagna trovata.")
-        return
+        print("Nessuna campagna trovata.")
+        return 0
 
-    for c in campaigns:
-        cid = c.get("id")
-        name = c.get("name")
-        status = c.get("status")
-        ranking = c.get("ranking_value", 0.0)
-        categories = c.get("categories", "")
-        landings = c.get("Landing") or []
+    for campaign in campaigns:
+        campaign_id = campaign.get("id")
+        name = campaign.get("name")
+        status = campaign.get("status")
+        ranking = campaign.get("ranking_value", 0.0)
+        categories = campaign.get("categories", "")
+        landings = campaign.get("Landing") or []
 
-        click.echo(f"📦 [#{cid}] {name}")
-        click.echo(f"   Stato: {status} | Ranking: {ranking:.2f} | Categorie: {categories} | Landing: {len(landings)}")
-        if landings:
-            for l in landings[:3]:
-                click.echo(f"     - Landing #{l.get('id')}: {l.get('name')} -> {l.get('url')}")
+        print(f"📦 [#{campaign_id}] {name}")
+        print(f"   Stato: {status} | Ranking: {ranking:.2f} | Categorie: {categories} | Landing: {len(landings)}")
+        for landing in landings[:3]:
+            print(f"     - Landing #{landing.get('id')}: {landing.get('name')} -> {landing.get('url')}")
+    return 0
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    parser = subparsers.add_parser(
+        "campaigns",
+        help="Gestione e consultazione campagne Worldfilia tramite API ufficiale.",
+    )
+    sub = parser.add_subparsers(dest="campaigns_command", required=True, metavar="<comando>")
+
+    list_parser = sub.add_parser("list", help="Elenca le campagne disponibili con filtri opzionali.")
+    list_parser.add_argument(
+        "-l",
+        "--limit",
+        type=int,
+        default=15,
+        metavar="N",
+        help="Numero di campagne da mostrare (default: 15).",
+    )
+    list_parser.add_argument("-s", "--search", type=str, default=None, help="Filtra per nome campagna.")
+    list_parser.add_argument("--top", action="store_true", help="Ordina per ranking decrescente.")
+    list_parser.set_defaults(func=cmd_list)

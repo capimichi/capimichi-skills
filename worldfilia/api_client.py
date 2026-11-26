@@ -14,12 +14,11 @@ from typing import Any, Dict, List, Optional
 from pathlib import Path
 import sys
 
-# Assicura import paths da worldfilia
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+current_dir = Path(__file__).resolve().parent
+if str(current_dir) not in sys.path:
+    sys.path.insert(0, str(current_dir))
 
-from worldfilia.paths import get_credentials
+from paths import get_credentials
 
 GRAPHQL_ENDPOINT = "https://portal-api.worldfilia.net/graphql"
 PERFORMANCE_ENDPOINT = "https://portal-api.worldfilia.net/performance"

@@ -32,7 +32,7 @@ Tutti i file sono memorizzati secondo le specifiche **XDG Base Directory**:
 
 ## 🔐 Configurazione & Variabili d'Ambiente
 
-La skill legge le impostazioni dall'ambiente di sistema (es. esportate in `~/.config/zsh/envs/personal.zsh` o nella sessione shell corrente):
+La skill legge le impostazioni dalle variabili d'ambiente:
 
 | Variabile d'Ambiente | Obbligatoria | Descrizione | Default |
 | :--- | :--- | :--- | :--- |
@@ -71,8 +71,13 @@ bash $USER_SKILLS_DIR/ibkr/run_gateway.sh native
 
 ## 📊 Utilizzo Script CLI (`cli.py`)
 
-La skill dispone di una CLI unificata basata su **Click** posizionata in `$USER_SKILLS_DIR/ibkr/cli.py`.
-Tutti i comandi supportano il flag opzionale `--json` per ottenere l'output grezzo (ideale per elaborazioni programmatiche o agenti AI).
+La skill dispone di una CLI unificata basata su **argparse** posizionata in `$USER_SKILLS_DIR/ibkr/cli.py`.
+Le opzioni globali `--gateway-url`, `--account`/`-a` e `--json` vanno prima del sottocomando:
+```bash
+# Esempio: output JSON del riepilogo per un conto specifico
+python3 $USER_SKILLS_DIR/ibkr/cli.py --account U1234567 --json summary
+```
+Il flag opzionale `--json` restituisce l'output grezzo (ideale per elaborazioni programmatiche o agenti AI).
 
 ### 1. Verifica Stato e Sessione
 ```bash
@@ -91,7 +96,7 @@ python3 $USER_SKILLS_DIR/ibkr/cli.py accounts
 python3 $USER_SKILLS_DIR/ibkr/cli.py summary
 
 # Per un conto specifico
-python3 $USER_SKILLS_DIR/ibkr/cli.py summary --account U1234567
+python3 $USER_SKILLS_DIR/ibkr/cli.py --account U1234567 summary
 ```
 
 ### 4. Posizioni Aperte in Portafoglio
@@ -100,7 +105,7 @@ python3 $USER_SKILLS_DIR/ibkr/cli.py summary --account U1234567
 python3 $USER_SKILLS_DIR/ibkr/cli.py positions
 
 # In formato JSON
-python3 $USER_SKILLS_DIR/ibkr/cli.py positions --json
+python3 $USER_SKILLS_DIR/ibkr/cli.py --json positions
 ```
 
 ### 5. Saldi di Cassa per Valuta (Ledger)

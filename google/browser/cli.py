@@ -4,173 +4,185 @@ Google & Web Browser CLI Entrypoint.
 Automazione e navigazione stealth su Google e siti web tramite CloakBrowser.
 """
 
-import sys
+import argparse
 import json
+import sys
 from pathlib import Path
 
-# Assicura import del modulo locale
 current_dir = Path(__file__).resolve().parent
 if str(current_dir) not in sys.path:
     sys.path.insert(0, str(current_dir))
 
-try:
-    import click
-except ImportError:
-    sys.exit("Errore: modulo 'click' non trovato. Installa le dipendenze richieste eseguendo: pip install click")
 
-
-@click.group(help="CLI per la navigazione e ricerca web su Google tramite CloakBrowser.")
-def cli():
-    pass
-
-
-# ---------------------------------------------------------------------------
-# Sottocomando: search
-# ---------------------------------------------------------------------------
-@cli.command(name="search", help="Esegue una ricerca su Google ed estrae i risultati organici.")
-@click.argument("query")
-@click.option("--limit", "-l", type=int, default=10, help="Numero massimo di risultati da estrarre (default: 10).")
-@click.option("--language", default="it", help="Codice lingua dei risultati (default: 'it').")
-@click.option("--country", default="it", help="Codice geografico del paese (default: 'it').")
-@click.option("--visible", is_flag=True, default=False, help="Mostra il browser durante la ricerca (non headless).")
-@click.option("--json", "as_json", is_flag=True, default=False, help="Restituisce l'output in formato JSON.")
-def search_cmd(query: str, limit: int, language: str, country: str, visible: bool, as_json: bool):
+def cmd_search(args: argparse.Namespace) -> int:
+    """Esegue una ricerca su Google ed estrae i risultati organici."""
     from client import search_google
 
     results = search_google(
-        query=query,
-        limit=limit,
-        headless=not visible,
-        language=language,
-        country=country,
+        query=args.query,
+        limit=args.limit,
+        headless=not args.visible,
+        language=args.language,
+        country=args.country,
     )
 
-    if as_json:
-        click.echo(json.dumps(results, indent=2, ensure_ascii=False))
-        return
+    if args.as_json:
+        print(json.dumps(results, indent=2, ensure_ascii=False))
+        return 0
 
-    click.echo("=" * 75)
-    click.echo(f"🔎 RISULTATI GOOGLE SEARCH: '{query}' (Trovati: {len(results)})")
-    click.echo("=" * 75)
+    print("=" * 75)
+    print(f"🔎 RISULTATI GOOGLE SEARCH: '{args.query}' (Trovati: {len(results)})")
+    print("=" * 75)
 
     if not results:
-        click.echo("Nessun risultato organico trovato o blocco temporaneo.")
-        return
+        print("Nessun risultato organico trovato o blocco temporaneo.")
+        return 0
 
     for idx, item in enumerate(results, 1):
-        click.echo(f"\n{idx:2d}. {item['title']}")
-        click.echo(f"    🔗 {item['url']}")
+        print(f"\n{idx:2d}. {item['title']}")
+        print(f"    🔗 {item['url']}")
         if item["snippet"]:
-            click.echo(f"    📝 {item['snippet']}")
+            print(f"    📝 {item['snippet']}")
 
-    click.echo("\n" + "=" * 75)
+    print("\n" + "=" * 75)
+    return 0
 
 
-# ---------------------------------------------------------------------------
-# Sottocomando: open
-# ---------------------------------------------------------------------------
-@cli.command(name="open", help="Apre un qualsiasi URL web con CloakBrowser stealth.")
-@click.argument("url")
-@click.option("--visible", is_flag=True, default=False, help="Mostra la finestra del browser.")
-@click.option("--interactive", "-i", is_flag=True, default=False, help="Mantiene aperta la finestra per interazione manuale.")
-@click.option("--wait", "-w", type=int, default=5, help="Secondi di attesa caricamento (default: 5s).")
-@click.option("--screenshot", "-s", default=None, help="Nome file screenshot da salvare in ~/.cache/google-browser/.")
-@click.option("--text", "extract_text", is_flag=True, default=False, help="Estrae e stampa il testo della pagina.")
-def open_cmd(url: str, visible: bool, interactive: bool, wait: int, screenshot: str, extract_text: bool):
+def cmd_open(args: argparse.Namespace) -> int:
+    """Apre un URL web con CloakBrowser stealth."""
     from client import open_webpage
 
-    # Se l'utente richiede interattività, forziamo visible=True
-    is_visible = visible or interactive
+    is_visible = args.visible or args.interactive
     data = open_webpage(
-        url=url,
+        url=args.url,
         headless=not is_visible,
-        wait_sec=wait,
-        screenshot_name=screenshot,
-        extract_text=extract_text,
-        interactive=interactive,
+        wait_sec=args.wait,
+        screenshot_name=args.screenshot,
+        extract_text=args.extract_text,
+        interactive=args.interactive,
     )
 
-    click.echo(f"✅ Titolo pagina: {data['title']}")
-    click.echo(f"🔗 URL finale:    {data['final_url']}")
+    print(f"✅ Titolo pagina: {data['title']}")
+    print(f"🔗 URL finale:    {data['final_url']}")
     if data["screenshot"]:
-        click.echo(f"📸 Screenshot:    {data['screenshot']}")
+        print(f"📸 Screenshot:    {data['screenshot']}")
 
-    if extract_text and data["text"]:
-        click.echo("\n--- TESTO ESTRATTO (anteprima) ---")
-        click.echo(data["text"][:1500])
+    if args.extract_text and data["text"]:
+        print("\n--- TESTO ESTRATTO (anteprima) ---")
+        print(data["text"][:1500])
+    return 0
 
 
-# ---------------------------------------------------------------------------
-# Sottocomando: inspect
-# ---------------------------------------------------------------------------
-@cli.command(name="inspect", help="Ispeziona metadati e selettori CSS di una pagina web.")
-@click.argument("url")
-@click.option("--selector", default=None, help="Selettore CSS da estrarre (es. 'h2', 'article a', '.product-price').")
-@click.option("--visible", is_flag=True, default=False, help="Mostra il browser durante l'ispezione.")
-@click.option("--json", "as_json", is_flag=True, default=False, help="Restituisce l'output in formato JSON.")
-def inspect_cmd(url: str, selector: str, visible: bool, as_json: bool):
+def cmd_inspect(args: argparse.Namespace) -> int:
+    """Ispeziona metadati e selettori CSS di una pagina web."""
     from client import inspect_webpage
 
-    data = inspect_webpage(url=url, selector=selector, headless=not visible)
+    data = inspect_webpage(url=args.url, selector=args.selector, headless=not args.visible)
 
-    if as_json:
-        click.echo(json.dumps(data, indent=2, ensure_ascii=False))
-        return
+    if args.as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 0
 
-    click.echo("=" * 75)
-    click.echo(f"🔍 ISPEZIONE PAGINA: {data['title']}")
-    click.echo(f"🔗 URL: {data['url']}")
+    print("=" * 75)
+    print(f"🔍 ISPEZIONE PAGINA: {data['title']}")
+    print(f"🔗 URL: {data['url']}")
     if data["description"]:
-        click.echo(f"📝 Descrizione: {data['description']}")
-    click.echo("=" * 75)
+        print(f"📝 Descrizione: {data['description']}")
+    print("=" * 75)
 
-    if selector and data.get("elements"):
-        click.echo(f"\nElementi trovati per '{selector}' ({len(data['elements'])}):")
-        for el in data["elements"]:
-            href_part = f" -> {el['href']}" if el.get("href") else ""
-            click.echo(f"  [{el['index']}] {el['text']}{href_part}")
+    if args.selector and data.get("elements"):
+        print(f"\nElementi trovati per '{args.selector}' ({len(data['elements'])}):")
+        for element in data["elements"]:
+            href_part = f" -> {element['href']}" if element.get("href") else ""
+            print(f"  [{element['index']}] {element['text']}{href_part}")
     elif data.get("headings"):
-        click.echo("\nIntestazioni rilevate:")
-        for h in data["headings"]:
-            click.echo(f"  • {h}")
+        print("\nIntestazioni rilevate:")
+        for heading in data["headings"]:
+            print(f"  • {heading}")
 
-    click.echo("=" * 75)
-
-
-# ---------------------------------------------------------------------------
-# Gruppo di comandi: session
-# ---------------------------------------------------------------------------
-@cli.group(name="session", help="Gestione della sessione persistente e del profilo Google.")
-def session_group():
-    pass
+    print("=" * 75)
+    return 0
 
 
-@session_group.command(name="status", help="Verifica se il profilo locale ha un account Google autenticato.")
-@click.option("--visible", is_flag=True, default=False, help="Mostra il browser durante il controllo.")
-def session_status(visible: bool):
+def cmd_session_status(args: argparse.Namespace) -> int:
+    """Verifica se il profilo locale ha un account Google autenticato."""
     from client import check_google_session
 
-    click.echo("Verifica sessione Google in corso...")
-    status = check_google_session(headless=not visible)
+    print("Verifica sessione Google in corso...")
+    status = check_google_session(headless=not args.visible)
     if status["is_logged_in"]:
-        click.echo(f"🟢 {status['account_info']}")
+        print(f"🟢 {status['account_info']}")
     else:
-        click.echo(f"🟡 {status['account_info']}")
-        click.echo("Puoi autenticarti eseguendo: python3 google/browser/cli.py session login")
+        print(f"🟡 {status['account_info']}")
+        print("Puoi autenticarti eseguendo: python3 $USER_SKILLS_DIR/google/browser/cli.py session login")
+    return 0
 
 
-@session_group.command(name="login", help="Apre una finestra visibile per effettuare il login manuale su Google.")
-def session_login():
+def cmd_session_login(args: argparse.Namespace) -> int:
+    """Apre una finestra visibile per il login manuale su Google."""
     from client import open_webpage
 
-    click.echo("Apertura finestra di login su Google Accounts...")
+    print("Apertura finestra di login su Google Accounts...")
     open_webpage(
         url="https://accounts.google.com/ServiceLogin",
         headless=False,
         interactive=True,
     )
-    click.echo("Sessione browser aggiornata e salvata nel profilo XDG.")
+    print("Sessione browser aggiornata e salvata nel profilo XDG.")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="cli.py",
+        description="CLI per la navigazione e ricerca web su Google tramite CloakBrowser.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True, metavar="<comando>")
+
+    search = sub.add_parser("search", help="Esegue una ricerca su Google ed estrae i risultati organici.")
+    search.add_argument("query", help="Testo da cercare.")
+    search.add_argument("-l", "--limit", type=int, default=10, metavar="N", help="Numero massimo di risultati (default: 10).")
+    search.add_argument("--language", default="it", help="Codice lingua dei risultati (default: it).")
+    search.add_argument("--country", default="it", help="Codice geografico del paese (default: it).")
+    search.add_argument("--visible", action="store_true", help="Mostra il browser durante la ricerca.")
+    search.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    search.set_defaults(func=cmd_search)
+
+    open_page = sub.add_parser("open", help="Apre un qualsiasi URL web con CloakBrowser stealth.")
+    open_page.add_argument("url", help="URL da aprire.")
+    open_page.add_argument("--visible", action="store_true", help="Mostra la finestra del browser.")
+    open_page.add_argument("-i", "--interactive", action="store_true", help="Mantiene aperta la finestra per interazione manuale.")
+    open_page.add_argument("-w", "--wait", type=int, default=5, metavar="SEC", help="Secondi di attesa caricamento (default: 5).")
+    open_page.add_argument("-s", "--screenshot", default=None, help="Nome file screenshot in $XDG_CACHE_HOME/google-browser/.")
+    open_page.add_argument("--text", dest="extract_text", action="store_true", help="Estrae e stampa il testo della pagina.")
+    open_page.set_defaults(func=cmd_open)
+
+    inspect = sub.add_parser("inspect", help="Ispeziona metadati e selettori CSS di una pagina web.")
+    inspect.add_argument("url", help="URL da ispezionare.")
+    inspect.add_argument("--selector", default=None, help="Selettore CSS da estrarre (es. 'h2', 'article a').")
+    inspect.add_argument("--visible", action="store_true", help="Mostra il browser durante l'ispezione.")
+    inspect.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    inspect.set_defaults(func=cmd_inspect)
+
+    session = sub.add_parser("session", help="Gestione della sessione persistente e del profilo Google.")
+    session_sub = session.add_subparsers(dest="session_command", required=True, metavar="<comando>")
+
+    status = session_sub.add_parser("status", help="Verifica se il profilo locale ha un account Google autenticato.")
+    status.add_argument("--visible", action="store_true", help="Mostra il browser durante il controllo.")
+    status.set_defaults(func=cmd_session_status)
+
+    login = session_sub.add_parser("login", help="Apre una finestra visibile per il login manuale su Google.")
+    login.set_defaults(func=cmd_session_login)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
 
 
 if __name__ == "__main__":
-    cli()
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)

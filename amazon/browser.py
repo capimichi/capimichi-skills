@@ -17,8 +17,8 @@ try:
     from cloakbrowser import launch_persistent_context
 except ImportError:
     raise ImportError(
-        "CloakBrowser non è installato nell'ambiente virtuale corrente. "
-        "Installa CloakBrowser (es. con pip install cloakbrowser) o attiva l'ambiente ~/.venv."
+        "CloakBrowser non è installato. "
+        "Installa le dipendenze: pip install -r $USER_SKILLS_DIR/amazon/requirements.txt"
     )
 
 from paths import get_browser_session_dir, get_screenshots_dir, get_storage_state_path
@@ -122,17 +122,26 @@ def accept_cookies_if_present(page, timeout_ms: int = 3000) -> bool:
     return False
 
 
-def check_amazon_login(page) -> Dict[str, Any]:
+def check_amazon_login(page, timeout_ms: int = 5000) -> Dict[str, Any]:
     """
     Verifica se l'utente è attualmente autenticato su Amazon.
 
     Controlla il testo dell'header di benvenuto ("Ciao, <Nome>" vs "Ciao, accedi")
     ed elementi associati all'account utente.
+
+    Nota: dopo un `page.goto(..., wait_until="domcontentloaded")` l'header può non
+    essere ancora renderizzato. Per questo si attende attivamente la comparsa del
+    saluto invece di leggere subito il DOM (evita falsi "Non autenticato").
     """
     try:
+        page.wait_for_selector("#nav-link-accountList-nav-line-1", timeout=timeout_ms)
+    except Exception:
+        pass
+
+    try:
         greeting_elem = page.locator("#nav-link-accountList-nav-line-1").first
-        if greeting_elem.is_visible(timeout=3000):
-            text = greeting_elem.inner_text().strip()
+        if greeting_elem.count() > 0:
+            text = greeting_elem.inner_text(timeout=2000).strip()
             # In italiano non autenticato è tipicamente "Ciao, accedi" o "Hello, sign in"
             is_logged = not any(
                 keyword in text.lower()
@@ -144,10 +153,14 @@ def check_amazon_login(page) -> Dict[str, Any]:
                 "user_greeting": text,
                 "details": f"Header di stato: '{text}'",
             }
-    except Exception as e:
+    except Exception:
         pass
 
     # Controllo alternativo tramite presenza di link al signout
+    try:
+        page.wait_for_selector("a[href*='sign-out'], #nav-item-signout", timeout=1500)
+    except Exception:
+        pass
     try:
         signout_elem = page.locator("a[href*='sign-out'], #nav-item-signout").first
         if signout_elem.count() > 0:

@@ -5,7 +5,7 @@ description: Inspect URL indexing status, coverage issues, canonical discrepanci
 
 # Google Search Console Skill
 
-This skill allows the agent to interact with **Google Search Console** via the official API using an authenticated CLI helper based on Click.
+This skill allows the agent to interact with **Google Search Console** via the official API using an authenticated CLI helper based on argparse.
 
 It supports inspecting URL indexing status, analyzing coverage errors (e.g. duplicate pages, canonical mismatches, crawl errors), checking submitted sitemaps, submitting new sitemaps, and querying search performance (clicks, impressions, CTR, average position).
 
@@ -15,18 +15,20 @@ It supports inspecting URL indexing status, analyzing coverage errors (e.g. dupl
 
 The CLI helper supports both **OAuth 2.0 Desktop Client** and **Google Cloud Service Account**:
 
-| Item | Location / Variable | Description |
+| Variable | Default | Description |
 | :--- | :--- | :--- |
-| **OAuth Credentials** | `~/.config/google-search-console/credentials.json` | OAuth 2.0 Desktop Client JSON (override: `SEARCH_CONSOLE_CREDENTIALS`) |
-| **OAuth Token** | `~/.local/state/google-search-console/token.json` | Generated OAuth session token (override: `SEARCH_CONSOLE_TOKEN`) |
-| **Service Account (Alt)** | `~/.config/google-search-console/service_account.json` | Service Account JSON key (override: `SEARCH_CONSOLE_SERVICE_ACCOUNT`) |
-| **Default Property** | `GSC_SITE_URL` | Optional default Search Console site URL (e.g. `sc-domain:memispaintings.com`) |
+| `SEARCH_CONSOLE_CREDENTIALS` | `$XDG_CONFIG_HOME/google-search-console/credentials.json` | OAuth 2.0 Desktop Client JSON |
+| `SEARCH_CONSOLE_TOKEN` | `$XDG_STATE_HOME/google-search-console/token.json` | Token OAuth generato automaticamente |
+| `SEARCH_CONSOLE_SERVICE_ACCOUNT` | `$XDG_CONFIG_HOME/google-search-console/service_account.json` | Service Account JSON key |
+| `GSC_SITE_URL` (o `SEARCH_CONSOLE_SITE_URL`) | *(prima proprietà verificata)* | Proprietà Search Console predefinita |
+| `XDG_CONFIG_HOME` | `~/.config` | Base della configurazione |
+| `XDG_STATE_HOME` | `~/.local/state` | Base dello stato e dei token |
 
 ---
 
 ## Initial Authentication (OAuth 2.0)
 
-If using OAuth and `~/.local/state/google-search-console/token.json` does not exist or has expired, run:
+If using OAuth and the token file does not exist or has expired, run:
 
 ```bash
 python3 $USER_SKILLS_DIR/google/search-console/cli.py auth

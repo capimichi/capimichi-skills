@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
 """
-Trakt CLI - Sincronizzazione ed Autenticazione con Click.
+Trakt CLI - Sincronizzazione e autenticazione con Trakt.tv.
 """
 
+import argparse
 import json
 import sys
 from datetime import datetime, timezone
-
-try:
-    import click
-except ImportError:
-    sys.exit("Errore: modulo 'click' non trovato. Installa le dipendenze richieste eseguendo: pip install click")
 
 from client import (
     CLIENT_ID_DEFAULT,
@@ -19,130 +15,141 @@ from client import (
     load_trakt_config,
     exchange_code_for_token,
     fetch_nuvio_history,
-    push_to_trakt
+    push_to_trakt,
 )
 
 
-@click.group(help="CLI per l'autenticazione e la sincronizzazione con Trakt.tv.")
-def cli():
-    pass
+def cmd_auth(args: argparse.Namespace) -> int:
+    """Autenticazione OAuth con Trakt.tv tramite PIN."""
+    if not args.pin:
+        url = (
+            "https://trakt.tv/oauth/authorize?response_type=code"
+            f"&client_id={CLIENT_ID_DEFAULT}&redirect_uri={REDIRECT_URI}"
+        )
+        print("=" * 60)
+        print("🔐 AUTENTICAZIONE TRAKT.TV")
+        print("=" * 60)
+        print(f"\n1. Apri questo link nel browser:\n   {url}")
+        print("\n2. Accedi e autorizza l'applicazione.")
+        print("3. Copia il codice PIN mostrato a video.")
+        print("4. Esegui: python3 cli.py auth --pin <CODICE>\n")
+        return 0
+
+    tokens = exchange_code_for_token(args.pin)
+    print("\n✅ Autenticazione riuscita! Imposta le seguenti variabili d'ambiente:")
+    print(f'export TRAKT_ACCESS_TOKEN="{tokens.get("access_token")}"')
+    print(f'export TRAKT_REFRESH_TOKEN="{tokens.get("refresh_token")}"')
+    return 0
 
 
-@cli.command("auth", help="Autenticazione OAuth con Trakt.tv tramite PIN.")
-@click.option("--pin", help="Codice PIN di autorizzazione fornito da Trakt.")
-def cmd_auth(pin):
-    if not pin:
-        url = f"https://trakt.tv/oauth/authorize?response_type=code&client_id={CLIENT_ID_DEFAULT}&redirect_uri={REDIRECT_URI}"
-        click.echo("=" * 60)
-        click.echo("🔐 AUTENTICAZIONE TRAKT.TV")
-        click.echo("=" * 60)
-        click.echo(f"\n1. Apri questo link nel browser:\n   {url}")
-        click.echo("\n2. Accedi e autorizza l'applicazione.")
-        click.echo("3. Copia il codice PIN mostrato a video.")
-        click.echo("4. Esegui: python3 cli.py auth --pin <CODICE>\n")
-        return
-
-    tokens = exchange_code_for_token(pin)
-    click.echo("\n✅ Autenticazione riuscita! Imposta le seguenti variabili d'ambiente:")
-    click.echo(f"export TRAKT_ACCESS_TOKEN=\"{tokens.get('access_token')}\"")
-    click.echo(f"export TRAKT_REFRESH_TOKEN=\"{tokens.get('refresh_token')}\"")
-
-
-@cli.command("sync", help="Sincronizza la cronologia di visione da Nuvio su Trakt.tv.")
-@click.option("--days", type=int, default=31, help="Numero di giorni passati da sincronizzare (default: 31).")
-@click.option("--dry-run", is_flag=True, help="Simula l'invio senza inviare modifiche a Trakt.")
-@click.option("--min-progress", type=float, default=60.0, help="Progresso minimo % per considerare un contenuto visto (default: 60.0).")
-def cmd_sync(days, dry_run, min_progress):
+def cmd_sync(args: argparse.Namespace) -> int:
+    """Sincronizza la cronologia di visione da Nuvio su Trakt.tv."""
     trakt_config = load_trakt_config()
-    nuvio_items = fetch_nuvio_history(days)
+    nuvio_items = fetch_nuvio_history(args.days)
 
-    click.echo(f"📊 Elementi totali estratti da Nuvio negli ultimi {days} giorni: {len(nuvio_items)}")
+    print(f"📊 Elementi totali estratti da Nuvio negli ultimi {args.days} giorni: {len(nuvio_items)}")
 
-    shows_map = {}
-    movies_list = []
+    shows_map: dict = {}
+    movies_list: list = []
     skipped_count = 0
 
-    for it in nuvio_items:
-        cid = it.get("content_id", "")
-        ctype = it.get("content_type", "")
-        pos = it.get("position", 0)
-        dur = it.get("duration", 0)
-        ts = it.get("last_watched", 0)
-        season = it.get("season")
-        episode = it.get("episode")
+    for item in nuvio_items:
+        content_id = item.get("content_id", "")
+        content_type = item.get("content_type", "")
+        position = item.get("position", 0)
+        duration = item.get("duration", 0)
+        timestamp = item.get("last_watched", 0)
+        season = item.get("season")
+        episode = item.get("episode")
 
-        pct = (pos / dur * 100) if dur > 0 else 0
-        if 0 < pct < min_progress:
+        percent = (position / duration * 100) if duration > 0 else 0
+        if 0 < percent < args.min_progress:
             skipped_count += 1
             continue
 
-        watched_dt = datetime.fromtimestamp(ts / 1000, tz=timezone.utc).isoformat() if ts else datetime.now(timezone.utc).isoformat()
+        watched_at = (
+            datetime.fromtimestamp(timestamp / 1000, tz=timezone.utc).isoformat()
+            if timestamp
+            else datetime.now(timezone.utc).isoformat()
+        )
 
-        if ctype in ("series", "tv", "show") and cid and season is not None and episode is not None:
-            if cid not in shows_map:
-                shows_map[cid] = {}
-            if season not in shows_map[cid]:
-                shows_map[cid][season] = {}
-            shows_map[cid][season][episode] = watched_dt
-
-        elif ctype in ("movie", "film") and cid:
-            movies_list.append({
-                "watched_at": watched_dt,
-                "ids": {"imdb": cid}
-            })
+        if content_type in ("series", "tv", "show") and content_id and season is not None and episode is not None:
+            shows_map.setdefault(content_id, {})
+            shows_map[content_id].setdefault(season, {})[episode] = watched_at
+        elif content_type in ("movie", "film") and content_id:
+            movies_list.append({"watched_at": watched_at, "ids": {"imdb": content_id}})
 
     trakt_shows = []
     total_episodes_count = 0
     for show_id, seasons in shows_map.items():
         seasons_payload = []
-        for s_num, eps in seasons.items():
+        for season_number, episodes in seasons.items():
             episodes_payload = []
-            for ep_num, w_dt in eps.items():
-                episodes_payload.append({
-                    "number": ep_num,
-                    "watched_at": w_dt
-                })
+            for episode_number, watched_at in episodes.items():
+                episodes_payload.append({"number": episode_number, "watched_at": watched_at})
                 total_episodes_count += 1
-            seasons_payload.append({
-                "number": s_num,
-                "episodes": episodes_payload
-            })
-        trakt_shows.append({
-            "ids": {"imdb": show_id},
-            "seasons": seasons_payload
-        })
+            seasons_payload.append({"number": season_number, "episodes": episodes_payload})
+        trakt_shows.append({"ids": {"imdb": show_id}, "seasons": seasons_payload})
 
-    trakt_payload = {
-        "movies": movies_list,
-        "shows": trakt_shows
-    }
+    trakt_payload = {"movies": movies_list, "shows": trakt_shows}
 
-    click.echo(f"\n📦 Elementi pronti per Trakt:")
-    click.echo(f"   • Film: {len(movies_list)}")
-    click.echo(f"   • Serie TV: {len(trakt_shows)} differenti ({total_episodes_count} episodi totali)")
-    click.echo(f"   • Elementi scartati (progresso < {min_progress}%): {skipped_count}")
+    print("\n📦 Elementi pronti per Trakt:")
+    print(f"   • Film: {len(movies_list)}")
+    print(f"   • Serie TV: {len(trakt_shows)} differenti ({total_episodes_count} episodi totali)")
+    print(f"   • Elementi scartati (progresso < {args.min_progress}%): {skipped_count}")
 
-    if dry_run:
-        click.echo("\n🔍 Modalità DRY-RUN attiva. Nessuna modifica inviata a Trakt.")
-        click.echo(json.dumps(trakt_payload, indent=2))
-        return
+    if args.dry_run:
+        print("\n🔍 Modalità DRY-RUN attiva. Nessuna modifica inviata a Trakt.")
+        print(json.dumps(trakt_payload, indent=2))
+        return 0
 
-    click.echo("\n🚀 Invio dati a Trakt.tv in corso...")
+    print("\n🚀 Invio dati a Trakt.tv in corso...")
     result = push_to_trakt(trakt_config, trakt_payload)
     if result:
         added = result.get("added", {})
         not_found = result.get("not_found", {})
-        click.echo("\n" + "=" * 60)
-        click.echo("✅ SINCRONIZZAZIONE COMPLETATA SU TRAKT!")
-        click.echo(f"   • Episodi aggiunti: {added.get('episodes', 0)}")
-        click.echo(f"   • Film aggiunti: {added.get('movies', 0)}")
+        print("\n" + "=" * 60)
+        print("✅ SINCRONIZZAZIONE COMPLETATA SU TRAKT!")
+        print(f"   • Episodi aggiunti: {added.get('episodes', 0)}")
+        print(f"   • Film aggiunti: {added.get('movies', 0)}")
         if not_found.get("shows") or not_found.get("movies"):
-            click.echo(f"   ⚠️ Elementi non trovati su Trakt: {not_found}")
-        click.echo("=" * 60)
+            print(f"   ⚠️ Elementi non trovati su Trakt: {not_found}")
+        print("=" * 60)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="cli.py",
+        description="CLI per l'autenticazione e la sincronizzazione con Trakt.tv.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True, metavar="<comando>")
+
+    auth = sub.add_parser("auth", help="Autenticazione OAuth con Trakt.tv tramite PIN.")
+    auth.add_argument("--pin", default=None, help="Codice PIN di autorizzazione fornito da Trakt.")
+    auth.set_defaults(func=cmd_auth)
+
+    sync = sub.add_parser("sync", help="Sincronizza la cronologia di visione da Nuvio su Trakt.tv.")
+    sync.add_argument("--days", type=int, default=31, metavar="N", help="Giorni passati da sincronizzare (default: 31).")
+    sync.add_argument("--dry-run", action="store_true", help="Simula l'invio senza inviare modifiche a Trakt.")
+    sync.add_argument(
+        "--min-progress",
+        type=float,
+        default=60.0,
+        metavar="PCT",
+        help="Progresso minimo % per considerare un contenuto visto (default: 60.0).",
+    )
+    sync.set_defaults(func=cmd_sync)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
 
 
 if __name__ == "__main__":
     try:
-        cli()
+        sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(130)

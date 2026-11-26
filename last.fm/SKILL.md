@@ -4,11 +4,43 @@ Questa guida descrive come automatizzare la gestione delle playlist su Last.fm u
 
 ---
 
+## 0. Uso rapido via CLI
+
+Tutti i comandi partono da `cli.py`:
+
+```bash
+# Login manuale la prima volta (salva la sessione persistente)
+python3 $USER_SKILLS_DIR/last.fm/cli.py login
+
+# Elenco playlist (--json per output strutturato)
+python3 $USER_SKILLS_DIR/last.fm/cli.py playlists
+python3 $USER_SKILLS_DIR/last.fm/cli.py playlists --json
+
+# Brani di una playlist (URL completo oppure ID se LASTFM_USERNAME è esportata)
+python3 $USER_SKILLS_DIR/last.fm/cli.py tracks "https://www.last.fm/user/<utente>/playlists/<id>"
+
+# Aggiunta e rimozione
+python3 $USER_SKILLS_DIR/last.fm/cli.py add <playlist> --track "Chop Suey!" --artist "System of a Down"
+python3 $USER_SKILLS_DIR/last.fm/cli.py remove <playlist> --index 3
+```
+
+Variabili d'ambiente:
+
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `LASTFM_USERNAME` | No | Username Last.fm, serve solo per passare l'ID playlist invece dell'URL |
+| `XDG_DATA_HOME` | No | Base della sessione browser (default `~/.local/share`) |
+| `XDG_CACHE_HOME` | No | Base di cache e screenshot (default `~/.cache`) |
+
+Dipendenze: `pip install -r $USER_SKILLS_DIR/last.fm/requirements.txt`.
+
+---
+
 ## 1. Gestione della Sessione Persistente
 
 Per evitare di effettuare il login ad ogni avvio (evitando anche blocchi di sicurezza), utilizziamo un profilo browser persistente.
 
-*   **Directory del profilo:** `$XDG_DATA_HOME/browser-profiles/cloak` (default: `~/.local/share/browser-profiles/cloak`).
+*   **Directory del profilo:** `$XDG_DATA_HOME/lastfm/browser_session` (default: `~/.local/share/lastfm/browser_session`).
 *   **Funzione da utilizzare:** `launch_persistent_context` di `cloakbrowser`.
 
 ### Avvio del Browser (Modalità Interattiva per Login)

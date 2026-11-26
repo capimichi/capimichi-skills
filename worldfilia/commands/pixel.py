@@ -1,27 +1,16 @@
-"""
-Worldfilia Pixel Management Commands (via CloakBrowser).
-"""
+#!/usr/bin/env python3
+"""Gestione e iniezione Meta Pixel sulle campagne Worldfilia via browser."""
 
+import argparse
 import time
-import click
-from pathlib import Path
 
 
-@click.group(name="pixel", help="Gestione e iniezione Meta Pixel sulle campagne Worldfilia via browser.")
-def pixel_group():
-    pass
+def cmd_set_sale(args: argparse.Namespace) -> int:
+    """Imposta il codice Pixel (evento Purchase) nella sezione ON SALE di una campagna."""
+    from browser import launch_worldfilia_browser
+    from paths import get_cache_dir
 
-
-@pixel_group.command(name="set-sale", help="Imposta il codice Pixel (evento Purchase) nella sezione ON SALE di una campagna.")
-@click.argument("campaign_id", type=int)
-@click.argument("pixel_id")
-@click.option("--value", default="24.00", help="Valore predefinito conversione (default: 24.00).")
-@click.option("--visible", is_flag=True, default=False, help="Mostra il browser durante l'operazione.")
-def set_sale_pixel(campaign_id: int, pixel_id: str, value: str, visible: bool):
-    from worldfilia.paths import get_cache_dir
-    from worldfilia.browser import launch_worldfilia_browser
-
-    code = f"""<!-- Meta Pixel Code for Campaign #{campaign_id} (Purchase) -->
+    code = f"""<!-- Meta Pixel Code for Campaign #{args.campaign_id} (Purchase) -->
 <script>
 !function(f,b,e,v,n,t,s)
 {{if(f.fbq)return;n=f.fbq=function(){{n.callMethod?
@@ -31,26 +20,26 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '{pixel_id}');
+fbq('init', '{args.pixel_id}');
 fbq('track', 'PageView');
 fbq('track', 'Purchase', {{
-  value: Number('[[commission]]') || {value},
+  value: Number('[[commission]]') || {args.value},
   currency: 'EUR'
 }});
 </script>
 <noscript>
  <img height="1" width="1" style="display:none"
- src="https://www.facebook.com/tr?id={pixel_id}&ev=Purchase&noscript=1"/>
+ src="https://www.facebook.com/tr?id={args.pixel_id}&ev=Purchase&noscript=1"/>
 </noscript>
 """
 
     cache_dir = get_cache_dir()
-    click.echo(f"Impostazione pixel ON SALE ({pixel_id}) sulla campagna #{campaign_id}...")
-    context = launch_worldfilia_browser(headless=not visible)
+    print(f"Impostazione pixel ON SALE ({args.pixel_id}) sulla campagna #{args.campaign_id}...")
+    context = launch_worldfilia_browser(headless=not args.visible)
     page = context.pages[0] if context.pages else context.new_page()
 
     try:
-        url = f"https://portal.worldfilia.net/publisher/campaigns/{campaign_id}"
+        url = f"https://portal.worldfilia.net/publisher/campaigns/{args.campaign_id}"
         page.goto(url, wait_until="domcontentloaded")
         time.sleep(4)
 
@@ -74,30 +63,26 @@ fbq('track', 'Purchase', {{
                 }
                 return false;
             }""",
-            code
+            code,
         )
         time.sleep(1)
 
         confirm_btn = page.locator('button:has-text("Conferma")').first
         confirm_btn.click()
         time.sleep(3)
-        page.screenshot(path=str(cache_dir / f"worldfilia_pixel_{campaign_id}_saved.png"))
-        click.echo("✅ Pixel salvato con successo!")
+        page.screenshot(path=str(cache_dir / f"worldfilia_pixel_{args.campaign_id}_saved.png"))
+        print("✅ Pixel salvato con successo!")
     finally:
         context.close()
+    return 0
 
 
-@pixel_group.command(name="set-click", help="Imposta il codice Pixel (evento ViewContent) nella sezione ON CLICK di una campagna.")
-@click.argument("campaign_id", type=int)
-@click.argument("pixel_id")
-@click.option("--product-name", default="Prodotto", help="Nome prodotto per evento ViewContent.")
-@click.option("--value", default="49.99", help="Valore stimato carrello/click.")
-@click.option("--visible", is_flag=True, default=False, help="Mostra il browser durante l'operazione.")
-def set_click_pixel(campaign_id: int, pixel_id: str, product_name: str, value: str, visible: bool):
-    from worldfilia.paths import get_cache_dir
-    from worldfilia.browser import launch_worldfilia_browser
+def cmd_set_click(args: argparse.Namespace) -> int:
+    """Imposta il codice Pixel (evento ViewContent) nella sezione ON CLICK di una campagna."""
+    from browser import launch_worldfilia_browser
+    from paths import get_cache_dir
 
-    code = f"""<!-- Meta Pixel Code for Campaign #{campaign_id} ON CLICK (ViewContent) -->
+    code = f"""<!-- Meta Pixel Code for Campaign #{args.campaign_id} ON CLICK (ViewContent) -->
 <script>
 !function(f,b,e,v,n,t,s)
 {{if(f.fbq)return;n=f.fbq=function(){{n.callMethod?
@@ -107,27 +92,27 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '{pixel_id}');
+fbq('init', '{args.pixel_id}');
 fbq('track', 'PageView');
 fbq('track', 'ViewContent', {{
-  content_name: '{product_name}',
-  value: {value},
+  content_name: '{args.product_name}',
+  value: {args.value},
   currency: 'EUR'
 }});
 </script>
 <noscript>
  <img height="1" width="1" style="display:none"
- src="https://www.facebook.com/tr?id={pixel_id}&ev=ViewContent&noscript=1"/>
+ src="https://www.facebook.com/tr?id={args.pixel_id}&ev=ViewContent&noscript=1"/>
 </noscript>
 """
 
     cache_dir = get_cache_dir()
-    click.echo(f"Impostazione pixel ON CLICK ({pixel_id}) sulla campagna #{campaign_id}...")
-    context = launch_worldfilia_browser(headless=not visible)
+    print(f"Impostazione pixel ON CLICK ({args.pixel_id}) sulla campagna #{args.campaign_id}...")
+    context = launch_worldfilia_browser(headless=not args.visible)
     page = context.pages[0] if context.pages else context.new_page()
 
     try:
-        url = f"https://portal.worldfilia.net/publisher/campaigns/{campaign_id}"
+        url = f"https://portal.worldfilia.net/publisher/campaigns/{args.campaign_id}"
         page.goto(url, wait_until="domcontentloaded")
         time.sleep(4)
 
@@ -151,14 +136,44 @@ fbq('track', 'ViewContent', {{
                 }
                 return false;
             }""",
-            code
+            code,
         )
         time.sleep(1)
 
         confirm_btn = page.locator('button:has-text("Conferma")').first
         confirm_btn.click()
         time.sleep(3)
-        page.screenshot(path=str(cache_dir / f"worldfilia_click_pixel_{campaign_id}_saved.png"))
-        click.echo("✅ Pixel ON CLICK salvato con successo!")
+        page.screenshot(path=str(cache_dir / f"worldfilia_click_pixel_{args.campaign_id}_saved.png"))
+        print("✅ Pixel ON CLICK salvato con successo!")
     finally:
         context.close()
+    return 0
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    parser = subparsers.add_parser(
+        "pixel",
+        help="Gestione e iniezione Meta Pixel sulle campagne Worldfilia via browser.",
+    )
+    sub = parser.add_subparsers(dest="pixel_command", required=True, metavar="<comando>")
+
+    set_sale = sub.add_parser(
+        "set-sale",
+        help="Imposta il codice Pixel (evento Purchase) nella sezione ON SALE di una campagna.",
+    )
+    set_sale.add_argument("campaign_id", type=int, help="ID della campagna Worldfilia.")
+    set_sale.add_argument("pixel_id", help="ID del Meta Pixel.")
+    set_sale.add_argument("--value", default="24.00", help="Valore predefinito conversione (default: 24.00).")
+    set_sale.add_argument("--visible", action="store_true", help="Mostra il browser durante l'operazione.")
+    set_sale.set_defaults(func=cmd_set_sale)
+
+    set_click = sub.add_parser(
+        "set-click",
+        help="Imposta il codice Pixel (evento ViewContent) nella sezione ON CLICK di una campagna.",
+    )
+    set_click.add_argument("campaign_id", type=int, help="ID della campagna Worldfilia.")
+    set_click.add_argument("pixel_id", help="ID del Meta Pixel.")
+    set_click.add_argument("--product-name", default="Prodotto", help="Nome prodotto per evento ViewContent.")
+    set_click.add_argument("--value", default="49.99", help="Valore stimato carrello/click.")
+    set_click.add_argument("--visible", action="store_true", help="Mostra il browser durante l'operazione.")
+    set_click.set_defaults(func=cmd_set_click)

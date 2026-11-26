@@ -25,7 +25,7 @@ La skill è completamente agnostica rispetto a come le variabili d'ambiente veng
 
 ## 🛠️ 2. CLI Helper
 
-Lo script CLI basato su Click si trova nella root della skill:
+Lo script CLI basato su argparse si trova nella root della skill:
 ```bash
 $USER_SKILLS_DIR/ticktick/cli.py
 ```

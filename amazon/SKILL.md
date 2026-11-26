@@ -35,7 +35,7 @@ Tutti i dati persistenti, configurazioni e file temporanei risiedono nella home 
 Per effettuare il login manuale e salvare la sessione:
 
 ```bash
-python3 amazon/cli.py login
+python3 $USER_SKILLS_DIR/amazon/cli.py login
 ```
 
 ### Come funziona il login:
@@ -47,30 +47,38 @@ python3 amazon/cli.py login
 
 Per verificare successivamente lo stato di autenticazione:
 ```bash
-python3 amazon/cli.py status
+python3 $USER_SKILLS_DIR/amazon/cli.py status
 ```
 
 ---
 
 ## 🛠️ 3. Strumenti e Script CLI Inclusi (`cli.py`)
 
-Tutte le operazioni sono unificate nell'entrypoint `cli.py`:
+Tutte le operazioni sono unificate nell'entrypoint `cli.py`.
+
+> [!IMPORTANT]
+> **Esecuzione seriale obbligatoria (un comando alla volta):** ogni comando apre Chromium sullo **stesso profilo persistente** (`$XDG_DATA_HOME/amazon/browser_session`). Lanciare due comandi in parallelo (es. `search` + `inspect` contemporaneamente, o più chiamate in un `Promise.all`) fa fallire il secondo con:
+> ```
+> Failed to create a ProcessSingleton for your profile directory
+> ... SingletonLock: File exists (17)
+> ```
+> Non è un problema di login o di rete: il profilo è già in uso. Eseguire quindi i comandi **in serie**, attendendo la fine di ciascuno prima di avviare il successivo. Se l'errore compare senza processi attivi, verificare con `pgrep -f amazon/browser_session` e lasciare che `cleanup_stale_locks()` rimuova i lock orfani al lancio seguente.
 
 ### A. Ricerca Prodotti (`search`)
 Cerca articoli estraendo titolo, prezzo, valutazione in stelle, numero recensioni, badge Prime e ASIN.
 
 ```bash
 # Ricerca classica (default 10 risultati)
-python3 amazon/cli.py search "cuffie bluetooth anc"
+python3 $USER_SKILLS_DIR/amazon/cli.py search "cuffie bluetooth anc"
 
 # Limita i risultati ed estrai in formato JSON
-python3 amazon/cli.py search "logitech mx master 3s" --limit 5 --json
+python3 $USER_SKILLS_DIR/amazon/cli.py search "logitech mx master 3s" --limit 5 --json
 
 # Ordina per prezzo crescente
-python3 amazon/cli.py search "cavo usb-c 2m" --sort price-asc-rank
+python3 $USER_SKILLS_DIR/amazon/cli.py search "cavo usb-c 2m" --sort price-asc-rank
 
 # Modalità visibile (non headless) per debug
-python3 amazon/cli.py search "kindle paperwhite" --visible
+python3 $USER_SKILLS_DIR/amazon/cli.py search "kindle paperwhite" --visible
 ```
 
 ### B. Ispezione Dettaglio Prodotto (`inspect`)
@@ -78,13 +86,13 @@ Estrae la scheda tecnica completa di un prodotto indicando disponibilità, vendi
 
 ```bash
 # Tramite ASIN (10 caratteri)
-python3 amazon/cli.py inspect B08N5WRWNW
+python3 $USER_SKILLS_DIR/amazon/cli.py inspect B08N5WRWNW
 
 # Tramite URL Amazon
-python3 amazon/cli.py inspect "https://www.amazon.it/dp/B08N5WRWNW"
+python3 $USER_SKILLS_DIR/amazon/cli.py inspect "https://www.amazon.it/dp/B08N5WRWNW"
 
 # Output in JSON
-python3 amazon/cli.py inspect B08N5WRWNW --json
+python3 $USER_SKILLS_DIR/amazon/cli.py inspect B08N5WRWNW --json
 ```
 
 ### C. Carrello della Spesa (`cart`)
@@ -92,21 +100,26 @@ Verifica il carrello attivo, il subtotale e i singoli articoli presenti.
 
 ```bash
 # Ispezione del carrello corrente
-python3 amazon/cli.py cart
+python3 $USER_SKILLS_DIR/amazon/cli.py cart
 
 # In formato JSON
-python3 amazon/cli.py cart --json
+python3 $USER_SKILLS_DIR/amazon/cli.py cart --json
 ```
 
 ### D. Storico Ordini Recenti (`orders`)
 Consulta gli ultimi ordini effettuati sul proprio account Amazon.it (richiede login).
+Per default apre la pagina di dettaglio di ogni ordine per elencare **tutti** gli articoli
+(con quantità e prezzo), non solo quelli visibili nella lista.
 
 ```bash
-# Mostra gli ultimi 5 ordini
-python3 amazon/cli.py orders
+# Mostra gli ultimi 5 ordini con tutti gli articoli
+python3 $USER_SKILLS_DIR/amazon/cli.py orders
 
 # Mostra gli ultimi 10 ordini in formato JSON
-python3 amazon/cli.py orders --limit 10 --json
+python3 $USER_SKILLS_DIR/amazon/cli.py orders --limit 10 --json
+
+# Modalità veloce: non apre i dettagli, elenca solo gli articoli visibili in lista
+python3 $USER_SKILLS_DIR/amazon/cli.py orders --limit 10 --no-details
 ```
 
 ---
@@ -142,3 +155,4 @@ context.close()
 - **Viewport su Mac:** Il parametro `viewport=None` evita problemi di rendering e scaling su macOS, garantendo che le dimensioni della finestra non vengano tagliate.
 - **Cookie Banner GDPR:** La funzione `accept_cookies_if_present` gestisce automaticamente il pop-up del consenso europeo (`#sp-cc-accept`).
 - **Persistenza coerente:** La chiusura del contesto tramite `context.close()` garantisce che i database SQLite e i cookie di Chromium vengano correttamente salvati su filesystem.
+- **Un solo processo per profilo (no parallelismo):** il profilo Chromium persistente ammette un'unica istanza alla volta. Non eseguire mai due comandi della skill in contemporanea (né da shell, né da script, né tramite chiamate parallele di un agente): il secondo processo termina con `Failed to create a ProcessSingleton for your profile directory`. I comandi vanno eseguiti in sequenza, uno dopo la chiusura del precedente.

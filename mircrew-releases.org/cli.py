@@ -4,145 +4,139 @@ Mircrew Releases CLI Entrypoint.
 Automazione e interazione con Mircrew-releases.org: login, ricerca release ed estrazione magnet tramite CloakBrowser.
 """
 
+import argparse
 import sys
 from pathlib import Path
 
-# Assicura import del package corrente
 current_dir = Path(__file__).resolve().parent
-if str(current_dir.parent) not in sys.path:
-    sys.path.insert(0, str(current_dir.parent))
+if str(current_dir) not in sys.path:
+    sys.path.insert(0, str(current_dir))
 
-try:
-    import click
-except ImportError:
-    sys.exit("Errore: modulo 'click' non trovato. Installa le dipendenze richieste eseguendo: pip install click")
+from client import MircrewBrowser
 
 
-@click.group(help="CLI per la ricerca release ed estrazione magnet da Mircrew-releases.org.")
-def cli():
-    pass
-
-
-@cli.command(name="status", help="Verifica se la sessione nel profilo persistente del browser è autenticata.")
-@click.option("--headless", is_flag=True, default=False, help="Esegui in modalità headless.")
-def status_cmd(headless: bool):
-    try:
-        from mircrew_releases_org.client import MircrewBrowser
-    except ImportError:
-        # Fallback direct import se eseguito come cartella con nome hyphenated
-        import importlib.util
-        client_path = current_dir / "client.py"
-        spec = importlib.util.spec_from_file_location("client", str(client_path))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        MircrewBrowser = mod.MircrewBrowser
-
-    with MircrewBrowser(headless=headless) as browser:
+def cmd_status(args: argparse.Namespace) -> int:
+    """Verifica se la sessione del profilo browser è autenticata."""
+    with MircrewBrowser(headless=args.headless) as browser:
         if browser.is_logged_in():
-            click.echo("✅ Sessione attiva e autenticata su Mircrew.")
+            print("✅ Sessione attiva e autenticata su Mircrew.")
         else:
-            click.echo("❌ Sessione non autenticata o scaduta. Esegui 'cli.py login'.")
+            print("❌ Sessione non autenticata o scaduta. Esegui 'cli.py login'.")
+    return 0
 
 
-@cli.command(name="login", help="Effettua o aggiorna il login salvando la sessione nel profilo persistente.")
-@click.option("--username", "-u", default=None, help="Username Mircrew (default: da env MIRCREW_USERNAME o Bitwarden).")
-@click.option("--password", "-p", default=None, help="Password Mircrew (default: da env MIRCREW_PASSWORD o Bitwarden).")
-@click.option("--headless", is_flag=True, default=False, help="Esegui in modalità headless.")
-def login_cmd(username: str, password: str, headless: bool):
-    import importlib.util
-    client_path = current_dir / "client.py"
-    spec = importlib.util.spec_from_file_location("client", str(client_path))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    MircrewBrowser = mod.MircrewBrowser
-
-    with MircrewBrowser(headless=headless) as browser:
+def cmd_login(args: argparse.Namespace) -> int:
+    """Effettua o aggiorna il login salvando la sessione persistente."""
+    with MircrewBrowser(headless=args.headless) as browser:
         if browser.is_logged_in():
-            click.echo("✅ Sei già autenticato su Mircrew!")
-            return
-        click.echo("Tentativo di autenticazione in corso...")
+            print("✅ Sei già autenticato su Mircrew!")
+            return 0
+        print("Tentativo di autenticazione in corso...")
         try:
-            ok = browser.login(username=username, password=password)
+            ok = browser.login(username=args.username, password=args.password)
             if ok:
-                click.echo("🎉 Login effettuato con successo! Sessione salvata nel profilo.")
+                print("🎉 Login effettuato con successo! Sessione salvata nel profilo.")
             else:
-                click.echo("❌ Login fallito. Controlla le credenziali o il captcha.")
-        except Exception as e:
-            click.echo(f"❌ Errore durante il login: {e}")
+                print("❌ Login fallito. Controlla le credenziali o il captcha.")
+        except Exception as exc:
+            print(f"❌ Errore durante il login: {exc}", file=sys.stderr)
+            return 1
+    return 0
 
 
-@cli.command(name="search", help="Cerca film, serie, musica o release sul tracker.")
-@click.argument("query")
-@click.option("--all-fields", is_flag=True, help="Cerca in tutti i campi (default: solo titolo del topic).")
-@click.option("--limit", "-l", type=int, default=15, help="Numero massimo di risultati da mostrare (default: 15).")
-@click.option("--magnets", is_flag=True, help="Estrae automaticamente i magnet del primo risultato.")
-@click.option("--headless", is_flag=True, default=False, help="Esegui in modalità headless.")
-def search_cmd(query: str, all_fields: bool, limit: int, magnets: bool, headless: bool):
-    import importlib.util
-    client_path = current_dir / "client.py"
-    spec = importlib.util.spec_from_file_location("client", str(client_path))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    MircrewBrowser = mod.MircrewBrowser
-
-    click.echo(f"🔎 Ricerca su Mircrew per: '{query}'...")
-    with MircrewBrowser(headless=headless) as browser:
-        results = browser.search(query, title_only=not all_fields, limit=limit)
+def cmd_search(args: argparse.Namespace) -> int:
+    """Cerca film, serie, musica o release sul tracker."""
+    print(f"🔎 Ricerca su Mircrew per: '{args.query}'...")
+    with MircrewBrowser(headless=args.headless) as browser:
+        results = browser.search(args.query, title_only=not args.all_fields, limit=args.limit)
         if not results:
-            click.echo(f"Nessun risultato trovato per '{query}'.")
-            return
+            print(f"Nessun risultato trovato per '{args.query}'.")
+            return 0
 
-        click.echo(f"\n✅ Trovati {len(results)} risultati:")
-        click.echo("=" * 80)
+        print(f"\n✅ Trovati {len(results)} risultati:")
+        print("=" * 80)
         for idx, item in enumerate(results, 1):
-            category_tag = f"[{item['forum']}] " if item['forum'] else ""
-            click.echo(f"{idx:2d}. {category_tag}{item['title']}")
-            click.echo(f"    Topic ID: {item['id']} | URL: {item['url']}")
-        click.echo("=" * 80)
+            category_tag = f"[{item['forum']}] " if item["forum"] else ""
+            print(f"{idx:2d}. {category_tag}{item['title']}")
+            print(f"    Topic ID: {item['id']} | URL: {item['url']}")
+        print("=" * 80)
 
-        if magnets and results:
+        if args.magnets:
             first = results[0]
-            click.echo(f"\n🧲 Estrazione magnet per: {first['title']}...")
-            details = browser.get_topic_details(first['url'], auto_thank=True)
+            print(f"\n🧲 Estrazione magnet per: {first['title']}...")
+            details = browser.get_topic_details(first["url"], auto_thank=True)
             if details["magnets"]:
-                click.echo(f"Trovati {len(details['magnets'])} magnet:")
-                for m in details["magnets"]:
-                    click.echo(f"  -> {m}")
+                print(f"Trovati {len(details['magnets'])} magnet:")
+                for magnet in details["magnets"]:
+                    print(f"  -> {magnet}")
             else:
-                click.echo("Nessun link magnet trovato nel topic.")
+                print("Nessun link magnet trovato nel topic.")
+    return 0
 
 
-@cli.command(name="magnets", help="Estrae i link magnet da un topic (ID numerico o URL completo).")
-@click.argument("topic")
-@click.option("--no-thank", is_flag=True, help="Non cliccare automaticamente sul tasto Ringrazia.")
-@click.option("--headless", is_flag=True, default=False, help="Esegui in modalità headless.")
-def magnets_cmd(topic: str, no_thank: bool, headless: bool):
-    import importlib.util
-    client_path = current_dir / "client.py"
-    spec = importlib.util.spec_from_file_location("client", str(client_path))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    MircrewBrowser = mod.MircrewBrowser
-
-    click.echo(f"🧲 Recupero dettagli per topic: {topic}...")
-    with MircrewBrowser(headless=headless) as browser:
-        details = browser.get_topic_details(topic, auto_thank=not no_thank)
-        click.echo(f"\nTitolo: {details['title']}")
-        click.echo(f"URL: {details['url']}")
-        click.echo("=" * 80)
+def cmd_magnets(args: argparse.Namespace) -> int:
+    """Estrae i link magnet da un topic."""
+    print(f"🧲 Recupero dettagli per topic: {args.topic}...")
+    with MircrewBrowser(headless=args.headless) as browser:
+        details = browser.get_topic_details(args.topic, auto_thank=not args.no_thank)
+        print(f"\nTitolo: {details['title']}")
+        print(f"URL: {details['url']}")
+        print("=" * 80)
 
         if details["magnets"]:
-            click.echo(f"\n✅ Trovati {len(details['magnets'])} link Magnet:")
-            for idx, m in enumerate(details["magnets"], 1):
-                click.echo(f"[{idx}] {m}")
+            print(f"\n✅ Trovati {len(details['magnets'])} link Magnet:")
+            for idx, magnet in enumerate(details["magnets"], 1):
+                print(f"[{idx}] {magnet}")
         else:
-            click.echo("\n⚠️ Nessun link Magnet trovato nel post.")
+            print("\n⚠️ Nessun link Magnet trovato nel post.")
 
         if details["torrent_links"]:
-            click.echo(f"\n📁 Trovati {len(details['torrent_links'])} link Torrent:")
-            for idx, t in enumerate(details["torrent_links"], 1):
-                click.echo(f"[{idx}] {t}")
+            print(f"\n📁 Trovati {len(details['torrent_links'])} link Torrent:")
+            for idx, torrent in enumerate(details["torrent_links"], 1):
+                print(f"[{idx}] {torrent}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="cli.py",
+        description="CLI per la ricerca release ed estrazione magnet da Mircrew-releases.org.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True, metavar="<comando>")
+
+    status = sub.add_parser("status", help="Verifica se la sessione del profilo browser è autenticata.")
+    status.add_argument("--headless", action="store_true", help="Esegui in modalità headless.")
+    status.set_defaults(func=cmd_status)
+
+    login = sub.add_parser("login", help="Effettua o aggiorna il login salvando la sessione persistente.")
+    login.add_argument("-u", "--username", default=None, help="Username Mircrew (default: env MIRCREW_USERNAME).")
+    login.add_argument("-p", "--password", default=None, help="Password Mircrew (default: env MIRCREW_PASSWORD).")
+    login.add_argument("--headless", action="store_true", help="Esegui in modalità headless.")
+    login.set_defaults(func=cmd_login)
+
+    search = sub.add_parser("search", help="Cerca film, serie, musica o release sul tracker.")
+    search.add_argument("query", help="Testo da cercare.")
+    search.add_argument("--all-fields", action="store_true", help="Cerca in tutti i campi (default: solo titolo del topic).")
+    search.add_argument("-l", "--limit", type=int, default=15, metavar="N", help="Numero massimo di risultati (default: 15).")
+    search.add_argument("--magnets", action="store_true", help="Estrae automaticamente i magnet del primo risultato.")
+    search.add_argument("--headless", action="store_true", help="Esegui in modalità headless.")
+    search.set_defaults(func=cmd_search)
+
+    magnets = sub.add_parser("magnets", help="Estrae i link magnet da un topic (ID numerico o URL completo).")
+    magnets.add_argument("topic", help="ID numerico o URL del topic.")
+    magnets.add_argument("--no-thank", action="store_true", help="Non cliccare automaticamente sul tasto Ringrazia.")
+    magnets.add_argument("--headless", action="store_true", help="Esegui in modalità headless.")
+    magnets.set_defaults(func=cmd_magnets)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
 
 
 if __name__ == "__main__":
-    cli()
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)

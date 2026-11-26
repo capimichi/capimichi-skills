@@ -9,9 +9,21 @@ Questa guida descrive come cercare brani, album ed artisti pubblicamente su **Sp
 
 ---
 
+## 🔐 Variabili d'ambiente
+
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `XDG_DATA_HOME` | No | Base del profilo browser persistente (default `~/.local/share`) |
+| `XDG_CACHE_HOME` | No | Base di screenshot (default `~/.cache`) |
+| `ARTIFACT_DIR` | No | Directory alternativa per gli screenshot (default `$XDG_CACHE_HOME/spotify`) |
+
+Nessuna credenziale richiesta.
+
+---
+
 ## 🛠️ 1. Uso Rapido via CLI (`cli.py`)
 
-La skill dispone di una CLI basata su **Click** posizionata nella root:
+La skill dispone di una CLI basata su **argparse** posizionata nella root:
 
 ```bash
 python3 $USER_SKILLS_DIR/spotify/cli.py search "<titolo artista o brano>"

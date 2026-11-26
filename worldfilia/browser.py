@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from typing import Any
 from cloakbrowser import launch_persistent_context
-from worldfilia.paths import get_browser_session_dir
+from paths import get_browser_session_dir
 
 def launch_worldfilia_browser(headless: bool = False, **kwargs: Any):
     """

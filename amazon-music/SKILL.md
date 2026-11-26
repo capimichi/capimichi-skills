@@ -4,6 +4,17 @@ Questa guida descrive come automatizzare l'interazione con **Amazon Music** (htt
 
 ---
 
+## 0. Variabili d'ambiente
+
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `XDG_DATA_HOME` | No | Base del profilo browser persistente (default `~/.local/share`) |
+| `XDG_CACHE_HOME` | No | Base di cache e screenshot (default `~/.cache`) |
+
+Nessuna credenziale richiesta.
+
+---
+
 ## 1. Informazioni Generali e URL di Base
 
 *   **URL del Servizio:** `https://music.amazon.it/`
@@ -24,19 +35,19 @@ Per evitare di effettuare il login ad ogni avvio, utilizziamo un profilo browser
 ### Avvio del Browser per Login Iniziale
 Per effettuare il login manuale la prima volta e salvare la sessione:
 ```bash
-python3 amazon-music/cli.py login
+python3 $USER_SKILLS_DIR/amazon-music/cli.py login
 ```
 
 ### Comandi CLI Disponibili (`amazon-music/cli.py`)
 ```bash
 # Ricerca di brani o album
-python3 amazon-music/cli.py search "Pinguini Tattici Nucleari"
+python3 $USER_SKILLS_DIR/amazon-music/cli.py search "Pinguini Tattici Nucleari"
 
 # Ricerca filtrando per sezione (es. 'Album')
-python3 amazon-music/cli.py search "Articolo 31" --section Album
+python3 $USER_SKILLS_DIR/amazon-music/cli.py search "Articolo 31" --section Album
 
 # Ispezione tracce di un album
-python3 amazon-music/cli.py inspect "https://music.amazon.it/albums/B01F2UC01E"
+python3 $USER_SKILLS_DIR/amazon-music/cli.py inspect "https://music.amazon.it/albums/B01F2UC01E"
 ```
 
 ---

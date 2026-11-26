@@ -2,13 +2,12 @@ import sys
 import time
 from pathlib import Path
 
-# Assicura che la root del progetto sia nel sys.path per importare worldfilia
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+current_dir = Path(__file__).resolve().parent
+if str(current_dir) not in sys.path:
+    sys.path.insert(0, str(current_dir))
 
-from worldfilia.paths import get_browser_session_dir, get_credentials, get_totp_code
-from worldfilia.browser import launch_worldfilia_browser
+from paths import get_browser_session_dir, get_credentials, get_totp_code
+from browser import launch_worldfilia_browser
 
 LOGIN_URL = "https://portal.worldfilia.net/"
 PUBLISHER_URL = "https://portal.worldfilia.net/publisher"

@@ -11,6 +11,12 @@ Questa skill descrive come consultare, aggiornare e sincronizzare in modo sicuro
 
 ---
 
+## Variabili d'ambiente
+
+Nessuna variabile richiesta: la skill usa il remote rclone `googledrive-capimichi` e i percorsi XDG per lo staging.
+
+---
+
 ## 1. Posizione & Privacy (Zero Sorprese)
 
 > [!CAUTION]

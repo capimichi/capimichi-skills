@@ -5,17 +5,22 @@ description: Manage, view, create, update, search, and complete tasks and to-do 
 
 # Google Tasks Skill
 
-This skill allows the agent to interact with Google Tasks via the official Google Tasks API using an authenticated CLI helper based on Click.
+This skill allows the agent to interact with Google Tasks via the official Google Tasks API using an authenticated CLI helper based on argparse.
 
 ## Requirements & Credentials
 
-- **Credentials location**: `~/.config/google-tasks/credentials.json` (OAuth 2.0 Desktop Client ID)
-- **Token location**: `~/.local/state/google-tasks/token.json` (Auto-generated OAuth state/session)
-- **CLI Helper**: Located at [cli.py](file://$USER_SKILLS_DIR/google/tasks/cli.py).
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `GOOGLE_TASKS_CREDENTIALS` | `$XDG_CONFIG_HOME/google-tasks/credentials.json` | OAuth 2.0 Desktop Client JSON |
+| `GOOGLE_TASKS_TOKEN` | `$XDG_STATE_HOME/google-tasks/token.json` | Token OAuth generato automaticamente |
+| `XDG_CONFIG_HOME` | `~/.config` | Base della configurazione |
+| `XDG_STATE_HOME` | `~/.local/state` | Base dello stato e dei token |
+
+- **CLI Helper**: [cli.py](file://$USER_SKILLS_DIR/google/tasks/cli.py)
 
 ## Initial Authentication
 
-If `~/.local/state/google-tasks/token.json` does not exist or has expired, run:
+If the token file does not exist or has expired, run:
 
 ```bash
 python3 $USER_SKILLS_DIR/google/tasks/cli.py auth

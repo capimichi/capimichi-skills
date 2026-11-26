@@ -45,7 +45,7 @@ Su Mircrew molti link magnet e torrent sono racchiusi all'interno di un blocco n
 
 ## 4. Struttura del Modulo
 
-*   `cli.py`: Entrypoint unificato basato su Click con i comandi `status`, `login`, `search`, `magnets`.
+*   `cli.py`: Entrypoint unificato basato su argparse con i comandi `status`, `login`, `search`, `magnets`.
 *   `client.py`: Classe principale `MircrewBrowser` che incapsula la gestione del ciclo di vita del browser Cloak, login, ricerca e sblocco/estrazione magnet.
 
 ---
@@ -55,31 +55,31 @@ Su Mircrew molti link magnet e torrent sono racchiusi all'interno di un blocco n
 ### A. Verifica Stato o Esecuzione Login
 ```bash
 # Verifica sessione esistente
-python3 mircrew-releases.org/cli.py status
+python3 $USER_SKILLS_DIR/mircrew-releases.org/cli.py status
 
 # Esecuzione login interattivo o con credenziali da env/bitwarden
-python3 mircrew-releases.org/cli.py login
+python3 $USER_SKILLS_DIR/mircrew-releases.org/cli.py login
 ```
 
 ### B. Ricerca Release
 ```bash
 # Cerca release per titolo
-python3 mircrew-releases.org/cli.py search "Inception" --limit 5
+python3 $USER_SKILLS_DIR/mircrew-releases.org/cli.py search "Inception" --limit 5
 
 # Cerca estraendo direttamente i magnet del primo risultato
-python3 mircrew-releases.org/cli.py search "Matrix 1999" --magnets
+python3 $USER_SKILLS_DIR/mircrew-releases.org/cli.py search "Matrix 1999" --magnets
 
 # Cerca in tutti i campi (non solo titolo)
-python3 mircrew-releases.org/cli.py search "Keanu Reeves" --all-fields
+python3 $USER_SKILLS_DIR/mircrew-releases.org/cli.py search "Keanu Reeves" --all-fields
 ```
 
 ### C. Estrazione Magnet da Topic
 ```bash
 # Tramite topic ID
-python3 mircrew-releases.org/cli.py magnets 90873
+python3 $USER_SKILLS_DIR/mircrew-releases.org/cli.py magnets 90873
 
 # Tramite URL completo
-python3 mircrew-releases.org/cli.py magnets "https://mircrew-releases.org/viewtopic.php?t=90873"
+python3 $USER_SKILLS_DIR/mircrew-releases.org/cli.py magnets "https://mircrew-releases.org/viewtopic.php?t=90873"
 ```
 
 ---

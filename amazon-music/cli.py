@@ -4,72 +4,100 @@ Amazon Music CLI Entrypoint.
 Automazione e navigazione su Amazon Music con CloakBrowser: login, ricerca e ispezione album/tracce.
 """
 
-import sys
+import argparse
 import json
+import sys
 from pathlib import Path
 
 current_dir = Path(__file__).resolve().parent
 if str(current_dir) not in sys.path:
     sys.path.insert(0, str(current_dir))
 
-try:
-    import click
-except ImportError:
-    sys.exit("Errore: modulo 'click' non trovato. Installa le dipendenze richieste eseguendo: pip install click")
 
-
-@click.group(help="CLI per l'automazione e ricerca su Amazon Music.")
-def cli():
-    pass
-
-
-@cli.command(name="login", help="Avvia il browser visibile per effettuare il login manuale su Amazon Music.")
-def login_cmd():
+def cmd_login(args: argparse.Namespace) -> int:
+    """Avvia il browser per il login manuale."""
     from client import login_manual
+
     login_manual()
+    return 0
 
 
-@cli.command(name="search", help="Cerca brani, album o artisti su Amazon Music.")
-@click.argument("query")
-@click.option("--section", "-s", default=None, help="Filtra per nome sezione (es. 'Brani', 'Album', 'Risultati migliori').")
-@click.option("--visible", is_flag=True, default=False, help="Mostra il browser durante l'esecuzione.")
-@click.option("--json", "as_json", is_flag=True, default=False, help="Output in formato JSON.")
-def search_cmd(query: str, section: str, visible: bool, as_json: bool):
+def cmd_search(args: argparse.Namespace) -> int:
+    """Cerca brani, album o artisti su Amazon Music."""
     from client import search_music
-    click.echo(f"Ricerca in corso per '{query}'...")
-    results = search_music(query, headless=not visible)
 
-    if section:
-        results = [r for r in results if section.lower() in r.get("section", "").lower()]
+    print(f"Ricerca in corso per '{args.query}'...")
+    results = search_music(args.query, headless=not args.visible)
 
-    if as_json:
-        click.echo(json.dumps(results, indent=2, ensure_ascii=False))
-        return
+    if args.section:
+        results = [r for r in results if args.section.lower() in r.get("section", "").lower()]
 
-    click.echo(f"\n--- Risultati trovati ({len(results)}) ---")
-    for idx, r in enumerate(results, 1):
-        click.echo(f"[{idx:2d}] [{r['section']}] ({r['type']}) {r['title']} - {r['artist']}")
-        if r["url"]:
-            click.echo(f"     Link: {r['url']}")
+    if args.as_json:
+        print(json.dumps(results, indent=2, ensure_ascii=False))
+        return 0
+
+    print(f"\n--- Risultati trovati ({len(results)}) ---")
+    for idx, result in enumerate(results, 1):
+        print(f"[{idx:2d}] [{result['section']}] ({result['type']}) {result['title']} - {result['artist']}")
+        if result["url"]:
+            print(f"     Link: {result['url']}")
+    return 0
 
 
-@cli.command(name="inspect", help="Ispeziona le tracce di un album dato l'URL di Amazon Music.")
-@click.argument("album_url")
-@click.option("--visible", is_flag=True, default=False, help="Mostra il browser durante l'esecuzione.")
-@click.option("--json", "as_json", is_flag=True, default=False, help="Output in formato JSON.")
-def inspect_cmd(album_url: str, visible: bool, as_json: bool):
+def cmd_inspect(args: argparse.Namespace) -> int:
+    """Ispeziona le tracce di un album dato l'URL di Amazon Music."""
     from client import inspect_album_tracks
-    click.echo(f"Apertura e scansione tracce per: {album_url}")
-    tracks = inspect_album_tracks(album_url, headless=not visible)
 
-    if as_json:
-        click.echo(json.dumps(tracks, indent=2, ensure_ascii=False))
-        return
+    print(f"Apertura e scansione tracce per: {args.album_url}")
+    tracks = inspect_album_tracks(args.album_url, headless=not args.visible)
 
-    click.echo(f"\nTracce estratte ({len(tracks)}):")
-    for idx, t in enumerate(tracks, 1):
-        click.echo(f"[{idx:2d}] {t['title']} ({t['artist']}) -> {t['url']}")
+    if args.as_json:
+        print(json.dumps(tracks, indent=2, ensure_ascii=False))
+        return 0
+
+    print(f"\nTracce estratte ({len(tracks)}):")
+    for idx, track in enumerate(tracks, 1):
+        print(f"[{idx:2d}] {track['title']} ({track['artist']}) -> {track['url']}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="cli.py",
+        description="CLI per l'automazione e ricerca su Amazon Music.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True, metavar="<comando>")
+
+    login = sub.add_parser("login", help="Avvia il browser visibile per il login manuale.")
+    login.set_defaults(func=cmd_login)
+
+    search = sub.add_parser("search", help="Cerca brani, album o artisti su Amazon Music.")
+    search.add_argument("query", help="Testo da cercare.")
+    search.add_argument(
+        "-s",
+        "--section",
+        default=None,
+        help="Filtra per nome sezione (es. 'Brani', 'Album', 'Risultati migliori').",
+    )
+    search.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
+    search.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    search.set_defaults(func=cmd_search)
+
+    inspect = sub.add_parser("inspect", help="Ispeziona le tracce di un album dato l'URL.")
+    inspect.add_argument("album_url", help="URL dell'album su Amazon Music.")
+    inspect.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
+    inspect.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    inspect.set_defaults(func=cmd_inspect)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
 
 
 if __name__ == "__main__":
-    cli()
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)
