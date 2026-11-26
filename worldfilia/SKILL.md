@@ -103,18 +103,11 @@ Lo script `login.py` gestisce l'accesso combinando le credenziali env e la persi
 
 Una volta salvata la sessione, non è più necessario reinserire la password né il codice 2FA ad ogni esecuzione.
 
-### Verificare la sessione e analizzare la dashboard:
+### Verificare la sessione salvata:
 ```bash
-python3 worldfilia/explore.py
+python3 $USER_SKILLS_DIR/worldfilia/cli.py session status
 ```
-Per eseguire in modalità headless (senza interfaccia grafica):
-```bash
-python3 worldfilia/explore.py --headless
-```
-
-Lo script genererà in `~/.cache/worldfilia/`:
-* `dashboard_explore.png` (screenshot dell'interfaccia)
-* `dashboard_explore.html` (dump HTML della pagina caricata)
+Il comando apre la dashboard in modalità headless e conferma se la sessione persistente è ancora valida.
 
 ---
 
