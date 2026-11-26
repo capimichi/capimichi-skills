@@ -23,6 +23,9 @@ def cmd_report(args: argparse.Namespace) -> int:
     api_key = config.get("api_key", "")
     access_token = refresh_token_if_needed(config)
 
+    if args.as_json:
+        args.out_format = "json"
+
     raw_items = fetch_watch_progress(base_url, access_token, api_key)
     parsed_items = [parse_progress_item(item) for item in raw_items]
 
@@ -110,6 +113,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="text",
         metavar="{text,json,csv}",
         help="Formato di output (default: text).",
+    )
+    report.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        help="Scorciatoia per --format json.",
     )
     report.add_argument(
         "--limit",

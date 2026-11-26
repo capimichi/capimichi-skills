@@ -2,6 +2,7 @@
 """Gestione e consultazione campagne Worldfilia tramite API ufficiale."""
 
 import argparse
+import json
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -22,6 +23,10 @@ def cmd_list(args: argparse.Namespace) -> int:
     print("-" * 70)
 
     campaigns = api.get_campaigns(take=args.limit, where=where, order_by=order_by)
+    if args.as_json:
+        print(json.dumps(campaigns, indent=2, ensure_ascii=False))
+        return 0
+
     if not campaigns:
         print("Nessuna campagna trovata.")
         return 0
@@ -58,5 +63,6 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         help="Numero di campagne da mostrare (default: 15).",
     )
     list_parser.add_argument("-s", "--search", type=str, default=None, help="Filtra per nome campagna.")
+    list_parser.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
     list_parser.add_argument("--top", action="store_true", help="Ordina per ranking decrescente.")
     list_parser.set_defaults(func=cmd_list)

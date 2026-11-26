@@ -2,6 +2,7 @@
 """Estrazione report e metriche di conversione via API REST."""
 
 import argparse
+import json
 from datetime import date, timedelta
 
 
@@ -23,6 +24,11 @@ def cmd_report(args: argparse.Namespace) -> int:
         date_to = today_str
 
     api = WorldfiliaAPI()
+    res = api.get_performance(date_from=date_from, date_to=date_to, campaign_id=args.campaign_id)
+
+    if args.as_json:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
 
     print("=" * 65)
     print("WORLDFILIA - PERFORMANCE & CONVERSIONI (OFFICIAL REST API)")
@@ -31,8 +37,6 @@ def cmd_report(args: argparse.Namespace) -> int:
     if args.campaign_id:
         print(f"Filtro Campagna ID: #{args.campaign_id}")
     print("-" * 65)
-
-    res = api.get_performance(date_from=date_from, date_to=date_to, campaign_id=args.campaign_id)
 
     unique_clicks = res.get("uniqueClicks", 0)
     raw_clicks = res.get("rawClicks", 0)
@@ -70,4 +74,5 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     report.add_argument("--from-date", dest="from_date", type=str, default=None, help="Data di inizio (YYYY-MM-DD).")
     report.add_argument("--to-date", dest="to_date", type=str, default=None, help="Data di fine (YYYY-MM-DD).")
     report.add_argument("--campaign-id", dest="campaign_id", type=int, default=None, help="Filtra per ID campagna specifica.")
+    report.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
     report.set_defaults(func=cmd_report)
