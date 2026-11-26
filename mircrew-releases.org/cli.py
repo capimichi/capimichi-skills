@@ -5,6 +5,7 @@ Automazione e interazione con Mircrew-releases.org: login, ricerca release ed es
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -49,6 +50,10 @@ def cmd_search(args: argparse.Namespace) -> int:
     print(f"🔎 Ricerca su Mircrew per: '{args.query}'...")
     with MircrewBrowser(headless=args.headless) as browser:
         results = browser.search(args.query, title_only=not args.all_fields, limit=args.limit)
+        if args.as_json:
+            print(json.dumps(results, indent=2, ensure_ascii=False))
+            return 0
+
         if not results:
             print(f"Nessun risultato trovato per '{args.query}'.")
             return 0
@@ -79,6 +84,10 @@ def cmd_magnets(args: argparse.Namespace) -> int:
     print(f"🧲 Recupero dettagli per topic: {args.topic}...")
     with MircrewBrowser(headless=args.headless) as browser:
         details = browser.get_topic_details(args.topic, auto_thank=not args.no_thank)
+        if args.as_json:
+            print(json.dumps(details, indent=2, ensure_ascii=False))
+            return 0
+
         print(f"\nTitolo: {details['title']}")
         print(f"URL: {details['url']}")
         print("=" * 80)
@@ -120,12 +129,14 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument("-l", "--limit", type=int, default=15, metavar="N", help="Numero massimo di risultati (default: 15).")
     search.add_argument("--magnets", action="store_true", help="Estrae automaticamente i magnet del primo risultato.")
     search.add_argument("--headless", action="store_true", help="Esegui in modalità headless.")
+    search.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
     search.set_defaults(func=cmd_search)
 
     magnets = sub.add_parser("magnets", help="Estrae i link magnet da un topic (ID numerico o URL completo).")
     magnets.add_argument("topic", help="ID numerico o URL del topic.")
     magnets.add_argument("--no-thank", action="store_true", help="Non cliccare automaticamente sul tasto Ringrazia.")
     magnets.add_argument("--headless", action="store_true", help="Esegui in modalità headless.")
+    magnets.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
     magnets.set_defaults(func=cmd_magnets)
     return parser
 

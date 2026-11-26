@@ -2,6 +2,7 @@
 """Consultazione link affiliato tracciati via API."""
 
 import argparse
+import json
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -15,6 +16,10 @@ def cmd_list(args: argparse.Namespace) -> int:
     print("=" * 70)
 
     links = api.get_links(take=args.limit, order_by={"id": "desc"})
+    if args.as_json:
+        print(json.dumps(links, indent=2, ensure_ascii=False))
+        return 0
+
     if not links:
         print("Nessun link affiliato trovato.")
         return 0
@@ -52,4 +57,5 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         metavar="N",
         help="Numero di link da mostrare (default: 15).",
     )
+    list_parser.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
     list_parser.set_defaults(func=cmd_list)

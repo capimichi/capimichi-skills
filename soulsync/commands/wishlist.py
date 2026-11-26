@@ -2,6 +2,7 @@
 """Operazioni sulla wishlist di SoulSync."""
 
 import argparse
+import json
 import os
 
 
@@ -11,9 +12,14 @@ def cmd_list(args: argparse.Namespace) -> int:
 
     tracks = fetch_wishlist_api()
     total = len(tracks)
+    items = tracks[: args.limit] if args.limit > 0 else tracks
+
+    if args.as_json:
+        print(json.dumps({"total": total, "tracks": items}, indent=2, ensure_ascii=False))
+        return 0
+
     print(f"Brani in wishlist trovati: {total}\n")
 
-    items = tracks[: args.limit] if args.limit > 0 else tracks
     for idx, track in enumerate(items, 1):
         name = track.get("track_name", "Sconosciuto")
         artist = track.get("artist_name", "Sconosciuto")
@@ -56,6 +62,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         metavar="N",
         help="Numero massimo di brani da mostrare (0 per tutti).",
     )
+    list_parser.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
     list_parser.set_defaults(func=cmd_list)
 
     export = sub.add_parser(

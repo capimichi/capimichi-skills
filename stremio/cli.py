@@ -13,6 +13,9 @@ from client import load_auth_key, fetch_library, parse_item
 
 def cmd_report(args: argparse.Namespace) -> int:
     """Genera il report dei contenuti guardati o salvati in libreria."""
+    if args.as_json:
+        args.out_format = "json"
+
     auth_key = load_auth_key()
     raw_items = fetch_library(auth_key)
     parsed_items = [parse_item(item) for item in raw_items]
@@ -113,6 +116,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="text",
         metavar="{text,json,csv}",
         help="Formato di output (default: text).",
+    )
+    report.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        help="Scorciatoia per --format json.",
     )
     report.add_argument(
         "--all-library",
