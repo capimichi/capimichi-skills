@@ -48,28 +48,28 @@ Worldfilia mette a disposizione una suite di API ufficiali per gli affiliati ([d
 * [`cli.py`](file://$USER_SKILLS_DIR/worldfilia/cli.py): CLI modulare organizzata in gruppi di comando:
   * **Campagne:**
     ```bash
-    python3 worldfilia/cli.py campaigns list --top --limit 10
-    python3 worldfilia/cli.py campaigns list --search "Rikrestin"
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py campaigns list --top --limit 10
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py campaigns list --search "Rikrestin"
     ```
   * **Performance & Report:**
     ```bash
-    python3 worldfilia/cli.py performance report --today
-    python3 worldfilia/cli.py performance report --yesterday
-    python3 worldfilia/cli.py performance report --from-date 2026-11-01 --to-date 2026-11-07
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py performance report --today
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py performance report --yesterday
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py performance report --from-date 2026-11-01 --to-date 2026-11-07
     ```
   * **Link Affiliato:**
     ```bash
-    python3 worldfilia/cli.py links list --limit 20
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py links list --limit 20
     ```
   * **Pixel Meta:**
     ```bash
-    python3 worldfilia/cli.py pixel set-sale 5540 763646865919553
-    python3 worldfilia/cli.py pixel set-click 5540 763646865919553 --product-name "Rikrestin 2x49"
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py pixel set-sale 5540 763646865919553
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py pixel set-click 5540 763646865919553 --product-name "Rikrestin 2x49"
     ```
   * **Sessione & Login:**
     ```bash
-    python3 worldfilia/cli.py session status
-    python3 worldfilia/cli.py session login
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py session status
+    python3 $USER_SKILLS_DIR/worldfilia/cli.py session login
     ```
 
 ---
@@ -78,7 +78,7 @@ Worldfilia mette a disposizione una suite di API ufficiali per gli affiliati ([d
 
 I file sono organizzati nella directory [worldfilia/](file://$USER_SKILLS_DIR/worldfilia):
 
-*   [cli.py](file://$USER_SKILLS_DIR/worldfilia/cli.py): Entrypoint unificato Click.
+*   [cli.py](file://$USER_SKILLS_DIR/worldfilia/cli.py): Entrypoint unificato argparse.
 *   [commands/](file://$USER_SKILLS_DIR/worldfilia/commands/): Sottocomandi modulari (`campaigns.py`, `performance.py`, `links.py`, `pixel.py`, `session.py`).
 *   [api_client.py](file://$USER_SKILLS_DIR/worldfilia/api_client.py): Client ufficiale Python per GraphQL e REST Performance.
 *   [paths.py](file://$USER_SKILLS_DIR/worldfilia/paths.py): Helper per calcolare i percorsi XDG, estrarre credenziali/API Key e calcolare TOTP.
@@ -195,10 +195,11 @@ query campaigns($filter: CampaignWhereInput!, $first: Int, $after: CampaignWhere
 }
 ```
 
-### Script di Recupero Campagne:
-È disponibile lo script helper [**`worldfilia/get_campaigns.py`**](file://$USER_SKILLS_DIR/worldfilia/get_campaigns.py):
+### Recupero Campagne via API:
+Usa il comando dedicato della CLI, che pagina i risultati tramite l'API ufficiale:
 ```bash
-python3 worldfilia/get_campaigns.py
+python3 $USER_SKILLS_DIR/worldfilia/cli.py campaigns list --limit 50
+python3 $USER_SKILLS_DIR/worldfilia/cli.py campaigns list --search "DolorFix"
 ```
 Consente di estrarre e filtrare velocemente le campagne con paginazione nativa senza dover simulare click sui bottoni dell'interfaccia.
 
@@ -288,12 +289,19 @@ https://iframe.affiliatenetwork.link/manager/inventory/buy/<slug>?ref=[[pubid]]&
 *   `[[pubid]]`: viene sostituito automaticamente dal `pubId` dell'affiliato (ottenibile tramite la mutation `login`).
 *   `[[subid1]]` / `[[subid2]]`: parametri opzionali per tracciare sorgenti di traffico (es. Facebook, Google, campagne specifiche).
 
-### Script Helper Dedicato:
-È disponibile lo script [**`worldfilia/get_campaign_detail.py`**](file://$USER_SKILLS_DIR/worldfilia/get_campaign_detail.py):
+### Consultazione di una campagna specifica:
+Usa il comando `campaigns list` con il filtro sul nome per recuperare ID, stato, ranking e landing page:
 ```bash
-python3 worldfilia/get_campaign_detail.py 5598
+python3 $USER_SKILLS_DIR/worldfilia/cli.py campaigns list --search "DolorFix" --limit 5
 ```
-Questo script estrae automaticamente tutti i dati dell'offerta, verifica i permessi di accesso, recupera le landing page e genera gli URL di tracciamento già compilati con il proprio `pubId`.
+Per estrarre tutti i dettagli via API (inclusi gli URL di tracciamento già compilati con il `pubId`), usa `WorldfiliaAPI.get_campaigns()` in `api_client.py`.
+
+---
+
+## Documenti operativi
+
+- [`DOLORFIX_STRATEGY_PLAN.md`](file://$USER_SKILLS_DIR/worldfilia/DOLORFIX_STRATEGY_PLAN.md): strategia di backup/pivot per DolorFix 3x49 (campagna 2323).
+- [`NEW_INSIDER_PRODUCTS.md`](file://$USER_SKILLS_DIR/worldfilia/NEW_INSIDER_PRODUCTS.md): schede e link di tracciamento dei prodotti suggeriti dall'insider.
 
 
 

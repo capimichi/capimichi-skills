@@ -12,7 +12,7 @@ Permette di consultare e aggiornare le auto nel garage, registrare tagliandi e m
 
 ## 🔐 Configurazione & Variabili d'Ambiente
 
-La skill legge le credenziali direttamente dall'ambiente di sistema (es. esportate da `~/.config/zsh/envs/personal.zsh`).
+La skill legge le credenziali direttamente dalle variabili d'ambiente.
 
 | Variabile d'Ambiente | Obbligatoria | Descrizione | Default |
 | :--- | :--- | :--- | :--- |
@@ -23,7 +23,7 @@ La skill legge le credenziali direttamente dall'ambiente di sistema (es. esporta
 
 ## 🚀 Script CLI e Utilizzo
 
-La skill dispone di una CLI unificata basata su **Click** posizionata in `$USER_SKILLS_DIR/lubelogger/cli.py`:
+La skill dispone di una CLI unificata basata su **argparse** posizionata in `$USER_SKILLS_DIR/lubelogger/cli.py`:
 
 ```bash
 python3 $USER_SKILLS_DIR/lubelogger/cli.py <gruppo> <comando> [opzioni]

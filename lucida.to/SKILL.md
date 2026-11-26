@@ -4,6 +4,17 @@ Questa guida descrive come automatizzare l'estrazione e il download di brani da 
 
 ---
 
+## 0. Variabili d'ambiente
+
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `XDG_DATA_HOME` | No | Base del profilo browser persistente (default `~/.local/share`) |
+| `XDG_CACHE_HOME` | No | Base di cache e screenshot (default `~/.cache`) |
+
+Nessuna credenziale richiesta.
+
+---
+
 ## 1. Configurazione del Browser e Bypass di Cloudflare
 
 Poiché Lucida.to è protetto da Cloudflare, il browser viene avviato in **modalità non-headless** (`headless=False`). Questo permette di risolvere manualmente eventuali sfide/captcha di Cloudflare all'avvio.
@@ -51,13 +62,13 @@ Tutte le operazioni di download singolo o in blocco sono gestite tramite `cli.py
 
 ```bash
 # Scarica un singolo brano musicale da URL
-python3 lucida.to/cli.py track "<URL_DELLA_CANZONE>"
+python3 $USER_SKILLS_DIR/lucida.to/cli.py track "<URL_DELLA_CANZONE>"
 
 # Con cartella di output personalizzata
-python3 lucida.to/cli.py track "<URL_DELLA_CANZONE>" -o ~/Musica
+python3 $USER_SKILLS_DIR/lucida.to/cli.py track "<URL_DELLA_CANZONE>" -o ~/Musica
 
 # Esegui mostrando il browser per visualizzare/risolvere Cloudflare
-python3 lucida.to/cli.py track "<URL_DELLA_CANZONE>" --visible
+python3 $USER_SKILLS_DIR/lucida.to/cli.py track "<URL_DELLA_CANZONE>" --visible
 ```
 
 ---
@@ -68,14 +79,14 @@ Per scaricare in blocco la Wishlist o interi album organizzandoli in cartelle:
 
 ```bash
 # Scarica la wishlist raggruppando automaticamente per Artista/Album (<Artista>/<Album>/<Traccia>.flac)
-python3 lucida.to/cli.py batch --group-albums
+python3 $USER_SKILLS_DIR/lucida.to/cli.py batch --group-albums
 
 # Salta le prime N righe mantenendo il conteggio totale (es: salta le prime 50)
-python3 lucida.to/cli.py batch --group-albums --skip 50
+python3 $USER_SKILLS_DIR/lucida.to/cli.py batch --group-albums --skip 50
 
 # Scarica solo un album specifico raggruppato in cartella
-python3 lucida.to/cli.py batch --group-albums --album "J-Ax & Friends"
+python3 $USER_SKILLS_DIR/lucida.to/cli.py batch --group-albums --album "J-Ax & Friends"
 
 # Scarica limitando a N brani
-python3 lucida.to/cli.py batch --group-albums --limit 5
+python3 $USER_SKILLS_DIR/lucida.to/cli.py batch --group-albums --limit 5
 ```

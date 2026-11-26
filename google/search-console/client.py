@@ -19,7 +19,7 @@ try:
 except ImportError:
     sys.exit(
         "Errore: librerie Google non trovate. Installa le dipendenze richieste eseguendo:\n"
-        "pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib click"
+        "pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib"
     )
 
 SCOPES = ["https://www.googleapis.com/auth/webmasters"]
@@ -130,12 +130,5 @@ def resolve_site_url(webmasters_service, site_arg=None, target_url=None):
         for s in site_urls:
             if s.startswith("http") and host_no_www in s:
                 return s
-
-    if len(site_urls) == 1:
-        return site_urls[0]
-
-    for s in site_urls:
-        if "memispaintings" in s:
-            return s
 
     return site_urls[0]

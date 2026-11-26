@@ -1,72 +1,98 @@
-from datetime import date
+#!/usr/bin/env python3
+"""Gestione chilometri / contachilometri."""
+
+import argparse
 import json
-import click
+from datetime import date
+
 from client import LubeLoggerClient
 
 
-@click.group("odometer", help="Gestione chilometri / contachilometri.")
-def odometer_group():
-    pass
-
-
-@odometer_group.command("list", help="Mostra lo storico delle letture contachilometri.")
-@click.option("--vehicle-id", type=int, required=True, help="ID del veicolo.")
-@click.option("--json", "as_json", is_flag=True, help="Output in formato JSON.")
-def list_odometer(vehicle_id, as_json):
+def cmd_list(args: argparse.Namespace) -> int:
+    """Mostra lo storico delle letture contachilometri."""
     client = LubeLoggerClient()
-    records = client.get_odometer_records(vehicle_id)
-    if as_json:
-        click.echo(json.dumps(records, indent=2, ensure_ascii=False))
-        return
+    records = client.get_odometer_records(args.vehicle_id)
+    if args.as_json:
+        print(json.dumps(records, indent=2, ensure_ascii=False))
+        return 0
 
     if not records:
-        click.echo(f"ℹ️ Nessun record chilometrico per il veicolo ID {vehicle_id}.")
-        return
+        print(f"ℹ️ Nessun record chilometrico per il veicolo ID {args.vehicle_id}.")
+        return 0
 
-    click.echo(f"📊 Storico chilometri veicolo {vehicle_id} ({len(records)} letture):")
-    click.echo("-" * 65)
-    for r in records:
-        d = r.get("date") or r.get("Date")
-        km = r.get("odometer") or r.get("Odometer")
-        notes = r.get("notes") or r.get("Notes", "")
+    print(f"📊 Storico chilometri veicolo {args.vehicle_id} ({len(records)} letture):")
+    print("-" * 65)
+    for record in records:
+        record_date = record.get("date") or record.get("Date")
+        km = record.get("odometer") or record.get("Odometer")
+        notes = record.get("notes") or record.get("Notes", "")
         notes_str = f" - {notes}" if notes else ""
         try:
             km_val = float(km)
-            click.echo(f"• {d}: {km_val:,.0f} km{notes_str}")
+            print(f"• {record_date}: {km_val:,.0f} km{notes_str}")
         except (ValueError, TypeError):
-            click.echo(f"• {d}: {km} km{notes_str}")
+            print(f"• {record_date}: {km} km{notes_str}")
+    return 0
 
 
-@odometer_group.command("latest", help="Recupera l'ultima lettura contachilometri registrata.")
-@click.option("--vehicle-id", type=int, required=True, help="ID del veicolo.")
-def latest_odometer(vehicle_id):
+def cmd_latest(args: argparse.Namespace) -> int:
+    """Recupera l'ultima lettura contachilometri registrata."""
     client = LubeLoggerClient()
-    rec = client.get_latest_odometer(vehicle_id)
-    if rec is None or rec == "":
-        click.echo(f"ℹ️ Nessuna lettura disponibile per il veicolo {vehicle_id}.")
-        return
+    record = client.get_latest_odometer(args.vehicle_id)
+    if record is None or record == "":
+        print(f"ℹ️ Nessuna lettura disponibile per il veicolo {args.vehicle_id}.")
+        return 0
 
-    if isinstance(rec, dict):
-        d = rec.get("date") or rec.get("Date", "")
-        km = rec.get("odometer") or rec.get("Odometer", 0)
-        date_str = f" ({d})" if d else ""
+    if isinstance(record, dict):
+        record_date = record.get("date") or record.get("Date", "")
+        km = record.get("odometer") or record.get("Odometer", 0)
+        date_str = f" ({record_date})" if record_date else ""
     else:
-        km = rec
+        km = record
         date_str = ""
 
     try:
         km_val = float(km)
-        click.echo(f"📍 Ultimo chilometraggio registrato per veicolo {vehicle_id}: {km_val:,.0f} km{date_str}")
+        print(f"📍 Ultimo chilometraggio registrato per veicolo {args.vehicle_id}: {km_val:,.0f} km{date_str}")
     except (ValueError, TypeError):
-        click.echo(f"📍 Ultimo chilometraggio registrato per veicolo {vehicle_id}: {km} km{date_str}")
+        print(f"📍 Ultimo chilometraggio registrato per veicolo {args.vehicle_id}: {km} km{date_str}")
+    return 0
 
 
-@odometer_group.command("add", help="Registra una nuova lettura contachilometri.")
-@click.option("--vehicle-id", type=int, required=True, help="ID del veicolo.")
-@click.option("--km", type=float, required=True, help="Chilometri attuali.")
-@click.option("--date", "entry_date", default=date.today().isoformat(), help="Data lettura YYYY-MM-DD (default: oggi).")
-@click.option("--notes", default="", help="Note aggiuntive opzionali.")
-def add_odometer(vehicle_id, km, entry_date, notes):
+def cmd_add(args: argparse.Namespace) -> int:
+    """Registra una nuova lettura contachilometri."""
     client = LubeLoggerClient()
-    res = client.add_odometer_record(vehicle_id=vehicle_id, date=entry_date, odometer=km, notes=notes)
-    click.echo(f"✅ Registrata lettura contachilometri per veicolo {vehicle_id}: {km:,.0f} km in data {entry_date}.")
+    client.add_odometer_record(
+        vehicle_id=args.vehicle_id,
+        date=args.entry_date,
+        odometer=args.km,
+        notes=args.notes,
+    )
+    print(f"✅ Registrata lettura contachilometri per veicolo {args.vehicle_id}: {args.km:,.0f} km in data {args.entry_date}.")
+    return 0
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    parser = subparsers.add_parser("odometer", help="Gestione chilometri / contachilometri.")
+    sub = parser.add_subparsers(dest="odometer_command", required=True, metavar="<comando>")
+
+    list_parser = sub.add_parser("list", help="Mostra lo storico delle letture contachilometri.")
+    list_parser.add_argument("--vehicle-id", type=int, required=True, help="ID del veicolo.")
+    list_parser.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    list_parser.set_defaults(func=cmd_list)
+
+    latest = sub.add_parser("latest", help="Recupera l'ultima lettura contachilometri registrata.")
+    latest.add_argument("--vehicle-id", type=int, required=True, help="ID del veicolo.")
+    latest.set_defaults(func=cmd_latest)
+
+    add = sub.add_parser("add", help="Registra una nuova lettura contachilometri.")
+    add.add_argument("--vehicle-id", type=int, required=True, help="ID del veicolo.")
+    add.add_argument("--km", type=float, required=True, help="Chilometri attuali.")
+    add.add_argument(
+        "--date",
+        dest="entry_date",
+        default=date.today().isoformat(),
+        help="Data lettura YYYY-MM-DD (default: oggi).",
+    )
+    add.add_argument("--notes", default="", help="Note aggiuntive opzionali.")
+    add.set_defaults(func=cmd_add)

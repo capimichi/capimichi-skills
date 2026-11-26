@@ -11,20 +11,15 @@ Questa skill fornisce all'agente le istruzioni, l'architettura delle credenziali
 
 ## 🔐 1. Configurazione & Variabili d'Ambiente
 
-L'istanza e le credenziali di Paperless-ngx sono gestite tramite le variabili d'ambiente di sistema:
+L'istanza e le credenziali di Paperless-ngx si leggono dalle variabili d'ambiente:
 
-* **File d'ambiente di shell:** `~/.config/zsh/envs/personal.zsh` (o `.zshrc`)
-
-### Variabili d'ambiente esportate:
+### Variabili d'ambiente:
 | Variabile | Descrizione | Default / Valore |
 | :--- | :--- | :--- |
 | `PAPERLESS_BASE_URL` (o `PAPERLESS_URL`) | URL base dell'istanza Paperless | `https://paperless.michelecapicchioni.com` |
 | `PAPERLESS_API_KEY` (o `PAPERLESS_TOKEN`) | API Auth Token per l'utente | *(Token da ambiente)* |
 
-All'interno di tutti gli script della cartella `paperless/`, la classe `PaperlessClient` legge automaticamente queste variabili d'ambiente. Se per qualsiasi motivo non fossero presenti nella shell corrente, è sufficiente eseguire:
-```bash
-source ~/.config/zsh/envs/personal.zsh
-```
+All'interno di tutti gli script della cartella `paperless/`, la classe `PaperlessClient` legge automaticamente queste variabili d'ambiente.
 
 ---
 
@@ -45,7 +40,7 @@ headers = {
 
 ## 🛠️ 3. CLI Helper Unificata (`cli.py`)
 
-La skill dispone di una CLI unificata basata su **Click** posizionata in `$USER_SKILLS_DIR/paperless/cli.py`:
+La skill dispone di una CLI unificata basata su **argparse** posizionata in `$USER_SKILLS_DIR/paperless/cli.py`:
 
 ### A. Ricerca Documenti (`search`)
 Esegue ricerche full-text nel testo OCR e nei titoli, con supporto a filtri per mittente, tag, tipo documento o anno:
@@ -162,12 +157,12 @@ Se Paperless restituisce errori in fase di ingestione (es. `ValueError: max_work
    ```bash
    qpdf --check percorso/file.pdf
    ```
-2. **Riparazione manuale (se non usi `upload_document.py`):**
+2. **Riparazione manuale (se non usi `cli.py upload`):**
    ```bash
    qpdf percorso/file.pdf percorso/file_riparato.pdf
    ```
    *(Nota: exit code 0 o 3 indica che il file è stato riparato).*
-3. Lo script `upload_document.py` esegue questo controllo e auto-riparazione in automatico prima di inviare il file all'API.
+3. Il comando `python3 $USER_SKILLS_DIR/paperless/cli.py upload` esegue questo controllo e auto-riparazione in automatico prima di inviare il file all'API.
 
 ---
 

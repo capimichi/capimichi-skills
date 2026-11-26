@@ -11,7 +11,7 @@ Questa skill fornisce le istruzioni e gli strumenti per autenticarsi con le API 
 
 ## 🔐 1. Configurazione e Credenziali
 
-I token di sessione, la chiave API e le informazioni account sono esposti tramite le variabili d'ambiente di sistema (gestite via Bitwarden e `.zshrc`):
+I token di sessione, la chiave API e le informazioni account sono letti dalle variabili d'ambiente:
 - `NUVIO_BASE_URL` (default: `https://api.nuvio.tv`)
 - `NUVIO_API_KEY`
 - `NUVIO_ACCESS_TOKEN`
@@ -128,7 +128,7 @@ Gli oggetti restituiti da Nuvio contengono le seguenti informazioni chiave:
 
 ## 🐍 5. Script CLI Unificato (`cli.py`)
 
-La skill dispone di una CLI unificata basata su **Click** posizionata in `$USER_SKILLS_DIR/nuvio/cli.py`:
+La skill dispone di una CLI unificata basata su **argparse** posizionata in `$USER_SKILLS_DIR/nuvio/cli.py`:
 
 ```bash
 # Report testuale completo (Serie TV e Film guardati)

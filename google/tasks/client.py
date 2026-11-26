@@ -17,7 +17,7 @@ try:
 except ImportError:
     sys.exit(
         "Errore: librerie Google non trovate. Installa le dipendenze richieste eseguendo:\n"
-        "pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib click"
+        "pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib"
     )
 
 SCOPES = ["https://www.googleapis.com/auth/tasks"]

@@ -11,7 +11,7 @@ Questa skill fornisce gli strumenti per autenticarsi con le API di **Trakt.tv** 
 
 ## 🛠️ 1. Utilizzo CLI Unificata (`cli.py`)
 
-La skill dispone di una CLI unificata basata su **Click** posizionata in `$USER_SKILLS_DIR/trakt/cli.py`:
+La skill dispone di una CLI unificata basata su **argparse** posizionata in `$USER_SKILLS_DIR/trakt/cli.py`:
 
 ### A. Sincronizzazione da Nuvio a Trakt
 Estrae le serie TV e i film guardati di recente su Nuvio e li invia a Trakt.tv:

@@ -7,29 +7,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from meta.paths import get_browser_session_dir, get_home_dir
+from meta.paths import get_browser_session_dir
 from meta.browser import launch_meta_browser
 
-def load_credentials_from_zshrc():
-    """Legge le credenziali da .zshrc.local se non presenti nell'ambiente attuale."""
-    email = os.environ.get("META_EMAIL")
-    password = os.environ.get("META_PASSWORD")
-    if email and password:
-        return email, password
-
-    zshrc_local = get_home_dir() / ".zshrc.local"
-    if zshrc_local.exists():
-        for line in zshrc_local.read_text().splitlines():
-            line = line.strip()
-            if line.startswith("export META_EMAIL="):
-                email = line.split("=", 1)[1].strip("'\"")
-            elif line.startswith("export META_PASSWORD="):
-                password = line.split("=", 1)[1].strip("'\"")
-
-    return email, password
+def load_credentials():
+    """Legge le credenziali dalle variabili d'ambiente."""
+    return os.environ.get("META_EMAIL"), os.environ.get("META_PASSWORD")
 
 def main():
-    email, password = load_credentials_from_zshrc()
+    email, password = load_credentials()
     profile_dir = get_browser_session_dir()
 
     print("=" * 60, flush=True)

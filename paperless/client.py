@@ -42,8 +42,7 @@ class PaperlessClient:
         if not self.api_key:
             raise ValueError(
                 "❌ Credenziali Paperless non trovate nelle variabili d'ambiente!\n"
-                "Assicurati che PAPERLESS_API_KEY (o PAPERLESS_TOKEN) sia esportata.\n"
-                "Verifica con: 'source ~/.config/zsh/envs/personal.zsh' o controlla l'ambiente della shell."
+                "Assicurati che PAPERLESS_API_KEY (o PAPERLESS_TOKEN) sia esportata."
             )
 
         self._correspondents_cache: Optional[Dict[str, int]] = None

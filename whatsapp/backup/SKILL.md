@@ -11,6 +11,12 @@ Questa skill permette di archiviare in modo incrementale e pulito le chat e i re
 
 ---
 
+## Variabili d'ambiente
+
+Nessuna variabile richiesta: la destinazione è il remote rclone passato con `--remote` (default `onedrive-michele:Backup/WhatsApp`).
+
+---
+
 ## 1. Struttura delle cartelle su Cloud
 
 Per ogni chat processata, l'archivio su OneDrive (`onedrive-michele:Backup/WhatsApp/`) viene organizzato secondo la convenzione concordata:

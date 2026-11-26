@@ -1,39 +1,33 @@
 #!/usr/bin/env python3
 """
-LubeLogger CLI - Suite di Gestione Veicoli e Manutenzione.
+LubeLogger CLI - Suite di gestione veicoli e manutenzione.
 """
 
+import argparse
 import sys
 
-try:
-    import click
-except ImportError:
-    sys.exit("Errore: modulo 'click' non trovato. Installa le dipendenze richieste eseguendo: pip install click")
-
-from commands.vehicles import vehicles_group
-from commands.odometer import odometer_group
-from commands.services import services_group
-from commands.gas import gas_group
-from commands.reminders import reminders_group
-from commands.notes import notes_group
+from commands import gas, notes, odometer, reminders, services, vehicles
 
 
-@click.group(help="CLI per la gestione veicoli, tagliandi, chilometri e scadenze su LubeLogger.")
-def cli():
-    pass
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="cli.py",
+        description="CLI per la gestione veicoli, tagliandi, chilometri e scadenze su LubeLogger.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True, metavar="<comando>")
 
+    for module in (vehicles, odometer, services, gas, reminders, notes):
+        module.register(sub)
 
-# Registrazione dei gruppi modulari
-cli.add_command(vehicles_group, "vehicles")
-cli.add_command(odometer_group, "odometer")
-cli.add_command(services_group, "services")
-cli.add_command(gas_group, "gas")
-cli.add_command(reminders_group, "reminders")
-cli.add_command(notes_group, "notes")
+    args = parser.parse_args(argv)
+    return args.func(args)
 
 
 if __name__ == "__main__":
     try:
-        cli()
+        sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(130)
+    except RuntimeError as exc:
+        print(f"❌ Errore LubeLogger: {exc}", file=sys.stderr)
+        sys.exit(1)

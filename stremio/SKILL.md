@@ -11,7 +11,7 @@ Questa skill fornisce le istruzioni e gli strumenti per autenticarsi con le API 
 
 ## 🔐 1. Configurazione e Credenziali
 
-Le credenziali e il token di sessione (`authKey`) sono esposti tramite le variabili d'ambiente di sistema (gestite via Bitwarden e `.zshrc`):
+Le credenziali e il token di sessione (`authKey`) sono letti dalle variabili d'ambiente:
 - `STREMIO_AUTH_KEY`
 - `STREMIO_EMAIL`
 
@@ -110,7 +110,7 @@ L'API restituisce una lista di oggetti media. Ogni oggetto contiene le informazi
 
 ## 🐍 6. Script CLI Unificato (`cli.py`)
 
-La skill dispone di una CLI unificata basata su **Click** posizionata in `$USER_SKILLS_DIR/stremio/cli.py`:
+La skill dispone di una CLI unificata basata su **argparse** posizionata in `$USER_SKILLS_DIR/stremio/cli.py`:
 
 ```bash
 # Report testuale completo (Serie TV e Film guardati)

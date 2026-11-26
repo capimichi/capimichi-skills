@@ -85,13 +85,13 @@ Per esportare l'intera Wishlist (anche con migliaia di brani) in un CSV pulito s
 
 ```bash
 # Esecuzione comando (salva di default in ~/Downloads/wishlist_tracks.csv)
-python3 soulsync/cli.py wishlist export
+python3 $USER_SKILLS_DIR/soulsync/cli.py wishlist export
 
 # Specificare un percorso di output personalizzato
-python3 soulsync/cli.py wishlist export -o /percorso/desiderato/wishlist.csv
+python3 $USER_SKILLS_DIR/soulsync/cli.py wishlist export -o /percorso/desiderato/wishlist.csv
 
 # Consultare la wishlist via API
-python3 soulsync/cli.py wishlist list
+python3 $USER_SKILLS_DIR/soulsync/cli.py wishlist list
 ```
 
 ---
@@ -133,11 +133,11 @@ Molte tracce musicali sono pubblicate inizialmente come "Singoli" o "EP" (conten
 
 ## 8. Strumentazione MCP (`soulsync/cli.py mcp`)
 
-Per l'integrazione con l'LLM, è disponibile la suite MCP tramite [cli.py](file://$USER_SKILLS_DIR/soulsync/cli.py) (`python3 soulsync/cli.py mcp <subcommand>`), che esegue comandi remoti nel container e restituisce risposte in formato **JSON**.
+Per l'integrazione con l'LLM, è disponibile la suite MCP tramite [cli.py](file://$USER_SKILLS_DIR/soulsync/cli.py) (`python3 $USER_SKILLS_DIR/soulsync/cli.py mcp <subcommand>`), che esegue comandi remoti nel container e restituisce risposte in formato **JSON**.
 
 ### Sotto-comandi disponibili:
 
-1. **`python3 soulsync/cli.py mcp scan <directory_path> [--limit 20] [--offset 0]`**
+1. **`python3 $USER_SKILLS_DIR/soulsync/cli.py mcp scan <directory_path> [--limit 20] [--offset 0]`**
    * Esegue la scansione paginata della cartella di staging.
    * Restituisce:
      ```json
@@ -157,7 +157,7 @@ Per l'integrazione con l'LLM, è disponibile la suite MCP tramite [cli.py](file:
      }
      ```
 
-2. **`python3 soulsync/cli.py mcp identify <file_path>`**
+2. **`python3 $USER_SKILLS_DIR/soulsync/cli.py mcp identify <file_path>`**
    * Tenta l'identificazione automatica per un singolo file (Exact IDs, AcoustID, Tag).
    * Restituisce:
      ```json
@@ -174,16 +174,16 @@ Per l'integrazione con l'LLM, è disponibile la suite MCP tramite [cli.py](file:
      }
      ```
 
-3. **`python3 soulsync/cli.py mcp search "<query>" [--source deezer]`**
+3. **`python3 $USER_SKILLS_DIR/soulsync/cli.py mcp search "<query>" [--source deezer]`**
    * Ricerca manuale di album (con indicazione di tracce totali e link) sulle API di metadati.
 
-4. **`python3 soulsync/cli.py mcp tracklist <album_id> [--source deezer]`**
+4. **`python3 $USER_SKILLS_DIR/soulsync/cli.py mcp tracklist <album_id> [--source deezer]`**
    * Restituisce l'elenco piatto delle tracce di un album per la selezione dell'indice.
 
-5. **`python3 soulsync/cli.py mcp fuzzy-match <file_path> <album_id> [--source deezer]`**
+5. **`python3 $USER_SKILLS_DIR/soulsync/cli.py mcp fuzzy-match <file_path> <album_id> [--source deezer]`**
    * Calcola l'associazione ottimale proponendo l'indice di default e la confidenza.
 
-6. **`python3 soulsync/cli.py mcp import-track <file_path> <album_id> <source> <track_index>`**
+6. **`python3 $USER_SKILLS_DIR/soulsync/cli.py mcp import-track <file_path> <album_id> <source> <track_index>`**
    * Esegue la pipeline di importazione nativa per il singolo brano mappato.
 
 ---

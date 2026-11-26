@@ -4,9 +4,33 @@ Questa guida descrive come gestire le playlist su **ListenBrainz** programmatica
 
 ---
 
+## 0. Uso rapido via CLI
+
+```bash
+# Crea una playlist (una o più tracce, formato MBID o MBID|Titolo|Artista)
+python3 $USER_SKILLS_DIR/listenbrainz/cli.py create --title "Mia Playlist" \
+  --track "<mbid>" --track "<mbid>|Titolo|Artista"
+
+# Mostra una playlist (--json per output strutturato)
+python3 $USER_SKILLS_DIR/listenbrainz/cli.py show <playlist_mbid> --json
+
+# Aggiunge, rimuove o elimina
+python3 $USER_SKILLS_DIR/listenbrainz/cli.py add <playlist_mbid> --track "<mbid>"
+python3 $USER_SKILLS_DIR/listenbrainz/cli.py remove <playlist_mbid> --index 0 --count 1
+python3 $USER_SKILLS_DIR/listenbrainz/cli.py delete <playlist_mbid>
+```
+
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `LISTENBRAINZ_TOKEN` | Sì | User token delle API ListenBrainz |
+
+Nessuna dipendenza Python esterna: la skill usa solo la standard library.
+
+---
+
 ## 1. Autenticazione e Lettura del Token
 
-ListenBrainz richiede un **User Token** che viene esposto tramite la variabile d'ambiente `LISTENBRAINZ_TOKEN` (gestita via Bitwarden e `.zshrc`).
+ListenBrainz richiede un **User Token** letto dalla variabile d'ambiente `LISTENBRAINZ_TOKEN`.
 
 Nelle chiamate API, il token va inviato nell'header HTTP `Authorization`:
 ```http
