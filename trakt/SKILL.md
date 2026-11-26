@@ -40,13 +40,12 @@ python3 $USER_SKILLS_DIR/trakt/cli.py auth --pin <CODICE_PIN>
 
 ## 🔐 2. Credenziali & Variabili d'Ambiente
 
-Le credenziali e i token di accesso sono esposti tramite le variabili d'ambiente di sistema:
-* `TRAKT_CLIENT_ID`
-* `TRAKT_CLIENT_SECRET`
-* `TRAKT_ACCESS_TOKEN`
-* `TRAKT_REFRESH_TOKEN`
-
-Per la sincronizzazione da Nuvio, sono necessarie anche:
-* `NUVIO_ACCESS_TOKEN`
-* `NUVIO_API_KEY`
-* `NUVIO_BASE_URL`
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `TRAKT_CLIENT_ID` | Sì | Client ID dell'app OAuth Trakt |
+| `TRAKT_CLIENT_SECRET` | Sì | Client Secret dell'app OAuth Trakt |
+| `TRAKT_ACCESS_TOKEN` | Sì | Access token ottenuto con `auth --pin` |
+| `TRAKT_REFRESH_TOKEN` | No | Refresh token per rinnovare l'accesso |
+| `NUVIO_ACCESS_TOKEN` | Sì (per `sync`) | Token di accesso Nuvio |
+| `NUVIO_API_KEY` | No | API key Nuvio |
+| `NUVIO_BASE_URL` | No | URL base delle API Nuvio (default: `https://api.nuvio.tv`) |

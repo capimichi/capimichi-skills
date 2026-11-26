@@ -48,7 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
         "-r",
         "--remote",
         default=DEFAULT_REMOTE_BASE,
-        help=f"Destinazione remota rclone base (default: {DEFAULT_REMOTE_BASE}).",
+        help="Destinazione remota rclone base (default: variabile WHATSAPP_REMOTE_BASE).",
     )
     archive.add_argument(
         "--dry-run",

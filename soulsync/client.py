@@ -10,9 +10,17 @@ import subprocess
 import shlex
 from pathlib import Path
 
-DEFAULT_URL = "https://soulsync.michelecapicchioni.com"
-DEFAULT_SSH_HOST = "root@192.168.1.100"
-DEFAULT_DB_PATH = "/var/lib/docker/volumes/soulsync_soulsync_database/_data/music_library.db"
+# Configurazione del server SoulSync: nessun valore cablato, tutto da ambiente.
+DEFAULT_URL = os.environ.get("SOULSYNC_URL", "")
+DEFAULT_SSH_HOST = os.environ.get("SOULSYNC_SSH_HOST", "")
+DEFAULT_DB_PATH = os.environ.get("SOULSYNC_DB_PATH", "")
+
+
+def require(value: str, variable: str) -> str:
+    """Restituisce il valore o esce indicando la variabile d'ambiente mancante."""
+    if not value:
+        sys.exit(f"❌ Variabile d'ambiente {variable} non impostata.")
+    return value
 
 EXPORT_SQL = """
 import sqlite3, json, csv, sys
@@ -127,7 +135,8 @@ def get_soulsync_headers():
     }
 
 
-def fetch_wishlist_api(base_url: str = DEFAULT_URL) -> list:
+def fetch_wishlist_api(base_url: str = "") -> list:
+    base_url = require(base_url or DEFAULT_URL, "SOULSYNC_URL")
     try:
         import requests
     except ImportError:
@@ -143,7 +152,9 @@ def fetch_wishlist_api(base_url: str = DEFAULT_URL) -> list:
         sys.exit(f"❌ Errore API SoulSync {resp.status_code}: {resp.text}")
 
 
-def export_wishlist_csv(output_path: str, ssh_host: str = DEFAULT_SSH_HOST, db_path: str = DEFAULT_DB_PATH):
+def export_wishlist_csv(output_path: str, ssh_host: str = "", db_path: str = ""):
+    ssh_host = require(ssh_host or DEFAULT_SSH_HOST, "SOULSYNC_SSH_HOST")
+    db_path = require(db_path or DEFAULT_DB_PATH, "SOULSYNC_DB_PATH")
     dest_path = Path(output_path).expanduser().resolve()
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     remote_tmp_csv = "/tmp/soulsync_wishlist_export.csv"
@@ -168,7 +179,8 @@ def export_wishlist_csv(output_path: str, ssh_host: str = DEFAULT_SSH_HOST, db_p
     print(f"✅ File salvato con successo in: {dest_path}")
 
 
-def run_mcp_command(remote_args: list, ssh_host: str = DEFAULT_SSH_HOST) -> str:
+def run_mcp_command(remote_args: list, ssh_host: str = "") -> str:
+    ssh_host = require(ssh_host or DEFAULT_SSH_HOST, "SOULSYNC_SSH_HOST")
     cmd_parts = ["docker", "exec", "-i", "soulsync-webui", "python3", "/app/mcp_import.py"] + remote_args
     remote_cmd = shlex.join(cmd_parts)
     ssh_cmd = ["ssh", "-o", "StrictHostKeyChecking=no", ssh_host, remote_cmd]

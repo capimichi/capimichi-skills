@@ -1,11 +1,11 @@
 ---
 name: paperless
-description: "Interroga, cerca documenti, estrae testo OCR, scarica e carica file sull'istanza Paperless-ngx dell'utente (https://paperless.michelecapicchioni.com) tramite API e script Python dedicati."
+description: "Interroga, cerca documenti, estrae testo OCR, scarica e carica file sull'istanza Paperless-ngx dell'utente tramite API e script Python dedicati."
 ---
 
 # Paperless-ngx Skill & Operational Suite
 
-Questa skill fornisce all'agente le istruzioni, l'architettura delle credenziali e un set completo di script CLI e client Python per interrogare e gestire in modo autonomo l'istanza **Paperless-ngx** dell'utente (`https://paperless.michelecapicchioni.com`).
+Questa skill fornisce all'agente le istruzioni, l'architettura delle credenziali e un set completo di script CLI e client Python per interrogare e gestire in modo autonomo l'istanza **Paperless-ngx** dell'utente.
 
 ---
 
@@ -16,7 +16,7 @@ L'istanza e le credenziali di Paperless-ngx si leggono dalle variabili d'ambient
 ### Variabili d'ambiente:
 | Variabile | Descrizione | Default / Valore |
 | :--- | :--- | :--- |
-| `PAPERLESS_BASE_URL` (o `PAPERLESS_URL`) | URL base dell'istanza Paperless | `https://paperless.michelecapicchioni.com` |
+| `PAPERLESS_BASE_URL` (o `PAPERLESS_URL`) | URL base dell'istanza Paperless | *(obbligatoria)* |
 | `PAPERLESS_API_KEY` (o `PAPERLESS_TOKEN`) | API Auth Token per l'utente | *(Token da ambiente)* |
 
 All'interno di tutti gli script della cartella `paperless/`, la classe `PaperlessClient` legge automaticamente queste variabili d'ambiente.

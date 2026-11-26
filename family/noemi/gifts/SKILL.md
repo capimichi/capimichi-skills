@@ -2,7 +2,7 @@
 name: family/noemi/gifts
 description: >-
   Istruzioni operative, architettura e script CLI per gestire e sincronizzare il foglio di calcolo dei regali per Noemi
-  (Google Drive: googledrive-capimichi:PERSONALE/REGALI NOEMI).
+  (Google Drive, percorso configurato in `GIFTS_REMOTE_PATH`).
 ---
 
 # Regali Noemi - Gestione & Sincronizzazione
@@ -13,7 +13,9 @@ Questa skill descrive come consultare, aggiornare e sincronizzare in modo sicuro
 
 ## Variabili d'ambiente
 
-Nessuna variabile richiesta: la skill usa il remote rclone `googledrive-capimichi` e i percorsi XDG per lo staging.
+| Variabile | Obbligatoria | Descrizione |
+| :--- | :--- | :--- |
+| `GIFTS_REMOTE_PATH` | Sì | Percorso rclone del foglio (es. `remote:PERSONALE/REGALI NOEMI`), sovrascrivibile con `--remote` |
 
 ---
 
@@ -22,8 +24,7 @@ Nessuna variabile richiesta: la skill usa il remote rclone `googledrive-capimich
 > [!CAUTION]
 > Il file **NON DEVE MAI** essere spostato nella cartella `FAMIGLIA` o in qualsiasi directory condivisa con Noemi.
 
-* **Remote rclone:** `googledrive-capimichi:`
-* **Percorso remoto:** `googledrive-capimichi:PERSONALE/REGALI NOEMI`
+* **Remote rclone:** definito in `GIFTS_REMOTE_PATH`
 * **MIME / Formato:** Foglio di calcolo Google / Excel (`.xlsx`)
 * **ID File Drive (costante):** `1O4rpG0O6vHX_Kr3tBFs2vGjQKiuVmvg8`
 * **URL di consultazione:** https://docs.google.com/spreadsheets/d/1O4rpG0O6vHX_Kr3tBFs2vGjQKiuVmvg8/edit

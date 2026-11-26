@@ -3,7 +3,7 @@
 LubeLogger API Client
 Fornisce l'interfaccia client per interagire con l'API REST di LubeLogger.
 Legge le credenziali dalle variabili d'ambiente di sistema conformemente a ADD_SKILL_RULES.md:
-- LUBELOGGER_URL o LUBELOGGER_BASE_URL (default: https://lubelogger.michelecapicchioni.com)
+- LUBELOGGER_URL o LUBELOGGER_BASE_URL (obbligatoria)
 - LUBELOGGER_API_KEY o LUBELOGGER_APIKEY
 """
 
@@ -24,8 +24,13 @@ class LubeLoggerClient:
             base_url
             or os.environ.get("LUBELOGGER_URL")
             or os.environ.get("LUBELOGGER_BASE_URL")
-            or "https://lubelogger.michelecapicchioni.com"
+            or ""
         ).rstrip("/")
+
+        if not self.base_url:
+            raise ValueError(
+                "Variabile LUBELOGGER_URL (o LUBELOGGER_BASE_URL) non impostata nell'ambiente."
+            )
 
         self.api_key = (
             api_key
@@ -35,7 +40,7 @@ class LubeLoggerClient:
 
         if not self.api_key:
             raise ValueError(
-                "❌ Credenziali LubeLogger non trovate nelle variabili d'ambiente!\n"
+                "Credenziali LubeLogger non trovate nelle variabili d'ambiente!\n"
                 "Assicurati che LUBELOGGER_API_KEY (o LUBELOGGER_APIKEY) sia esportata."
             )
 

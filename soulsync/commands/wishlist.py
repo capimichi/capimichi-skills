@@ -2,6 +2,7 @@
 """Operazioni sulla wishlist di SoulSync."""
 
 import argparse
+import os
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -69,12 +70,12 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     )
     export.add_argument(
         "--host",
-        default="root@192.168.1.100",
-        help="Host SSH del server SoulSync.",
+        default=os.environ.get("SOULSYNC_SSH_HOST", ""),
+        help="Host SSH del server SoulSync (default: variabile SOULSYNC_SSH_HOST).",
     )
     export.add_argument(
         "--db-path",
-        default="/var/lib/docker/volumes/soulsync_soulsync_database/_data/music_library.db",
-        help="Percorso del file SQLite sul server.",
+        default=os.environ.get("SOULSYNC_DB_PATH", ""),
+        help="Percorso del file SQLite sul server (default: variabile SOULSYNC_DB_PATH).",
     )
     export.set_defaults(func=cmd_export)

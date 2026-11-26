@@ -1,3 +1,4 @@
+import os
 import sys
 import subprocess
 import json
@@ -19,7 +20,15 @@ def main():
     cmd_parts = ["docker", "exec", "-i", "soulsync-webui", "python3", "/app/mcp_import.py"] + remote_args
     remote_cmd = shlex.join(cmd_parts)
 
-    ssh_cmd = ["ssh", "-o", "StrictHostKeyChecking=no", "root@192.168.1.100", remote_cmd]
+    ssh_host = os.environ.get("SOULSYNC_SSH_HOST")
+    if not ssh_host:
+        print(json.dumps({
+            "status": "error",
+            "message": "Variabile d'ambiente SOULSYNC_SSH_HOST non impostata."
+        }, indent=2))
+        sys.exit(1)
+
+    ssh_cmd = ["ssh", "-o", "StrictHostKeyChecking=no", ssh_host, remote_cmd]
 
     # Execute remote command
     res = subprocess.run(ssh_cmd, capture_output=True, text=True)

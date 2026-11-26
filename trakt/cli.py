@@ -9,12 +9,11 @@ import sys
 from datetime import datetime, timezone
 
 from client import (
-    CLIENT_ID_DEFAULT,
-    CLIENT_SECRET_DEFAULT,
     REDIRECT_URI,
-    load_trakt_config,
     exchange_code_for_token,
     fetch_nuvio_history,
+    get_client_credentials,
+    load_trakt_config,
     push_to_trakt,
 )
 
@@ -22,9 +21,10 @@ from client import (
 def cmd_auth(args: argparse.Namespace) -> int:
     """Autenticazione OAuth con Trakt.tv tramite PIN."""
     if not args.pin:
+        client_id, _ = get_client_credentials()
         url = (
             "https://trakt.tv/oauth/authorize?response_type=code"
-            f"&client_id={CLIENT_ID_DEFAULT}&redirect_uri={REDIRECT_URI}"
+            f"&client_id={client_id}&redirect_uri={REDIRECT_URI}"
         )
         print("=" * 60)
         print("🔐 AUTENTICAZIONE TRAKT.TV")

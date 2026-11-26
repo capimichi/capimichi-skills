@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REMOTE_PATH_DEFAULT = "googledrive-capimichi:PERSONALE/REGALI NOEMI"
+REMOTE_PATH_DEFAULT = os.environ.get("GIFTS_REMOTE_PATH", "")
 
 
 def default_local_path() -> Path:
@@ -20,12 +20,24 @@ def default_local_path() -> Path:
     return base / "REGALI_NOEMI.xlsx"
 
 
+def _require_remote(value: str) -> str:
+    """Restituisce il percorso remoto o esce indicando la variabile mancante."""
+    if not value:
+        print(
+            "❌ Specifica --remote oppure imposta la variabile d'ambiente GIFTS_REMOTE_PATH.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    return value
+
+
 def cmd_pull(args: argparse.Namespace) -> int:
     """Scarica il foglio REGALI NOEMI da Google Drive su file locale."""
+    remote = _require_remote(args.remote)
     out_path = Path(args.output).expanduser() if args.output else default_local_path()
-    print(f"📥 Scaricamento in corso da {args.remote} a {out_path}...")
+    print(f"📥 Scaricamento in corso da {remote} a {out_path}...")
     result = subprocess.run(
-        ["rclone", "copyto", args.remote, str(out_path)],
+        ["rclone", "copyto", remote, str(out_path)],
         capture_output=True,
         text=True,
     )
@@ -38,15 +50,16 @@ def cmd_pull(args: argparse.Namespace) -> int:
 
 def cmd_push(args: argparse.Namespace) -> int:
     """Carica e sovrascrive il file locale modificato su Google Drive."""
+    remote = _require_remote(args.remote)
     in_path = Path(args.input_file).expanduser() if args.input_file else default_local_path()
     if not in_path.exists():
         print(f"❌ Errore: File {in_path} non trovato.", file=sys.stderr)
         return 1
 
-    print(f"📤 Caricamento e sovrascrittura in-place su {args.remote}...")
+    print(f"📤 Caricamento e sovrascrittura in-place su {remote}...")
     result = subprocess.run(
         [
-            "rclone", "copyto", str(in_path), args.remote,
+            "rclone", "copyto", str(in_path), remote,
             "--drive-import-formats", "xlsx",
             "--drive-allow-import-name-change",
             "-v",
@@ -69,7 +82,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True, metavar="<comando>")
 
     pull = sub.add_parser("pull", help="Scarica il foglio REGALI NOEMI da Google Drive in locale.")
-    pull.add_argument("--remote", default=REMOTE_PATH_DEFAULT, help="Percorso remoto rclone.")
+    pull.add_argument(
+        "--remote",
+        default=REMOTE_PATH_DEFAULT,
+        help="Percorso remoto rclone (default: variabile GIFTS_REMOTE_PATH).",
+    )
     pull.add_argument(
         "-o",
         "--output",
@@ -79,7 +96,11 @@ def build_parser() -> argparse.ArgumentParser:
     pull.set_defaults(func=cmd_pull)
 
     push = sub.add_parser("push", help="Carica e sovrascrive il file locale modificato su Google Drive.")
-    push.add_argument("--remote", default=REMOTE_PATH_DEFAULT, help="Percorso remoto rclone.")
+    push.add_argument(
+        "--remote",
+        default=REMOTE_PATH_DEFAULT,
+        help="Percorso remoto rclone (default: variabile GIFTS_REMOTE_PATH).",
+    )
     push.add_argument(
         "-i",
         "--input",

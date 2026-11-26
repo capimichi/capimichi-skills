@@ -5,7 +5,7 @@ description: Gestione veicoli personali, chilometraggio, tagliandi, manutenzione
 
 # LubeLogger Skill
 
-Interfaccia di automazione e gestione completa per la propria istanza self-hosted di **LubeLogger** (`https://lubelogger.michelecapicchioni.com`).
+Interfaccia di automazione e gestione completa per la propria istanza self-hosted di **LubeLogger** (URL in `LUBELOGGER_URL`).
 Permette di consultare e aggiornare le auto nel garage, registrare tagliandi e manutenzioni, aggiornare il chilometraggio, tracciare i rifornimenti di carburante, impostare promemoria e scadenze (bollo, revisione, assicurazione) e salvare note tecniche.
 
 ---
@@ -17,7 +17,7 @@ La skill legge le credenziali direttamente dalle variabili d'ambiente.
 | Variabile d'Ambiente | Obbligatoria | Descrizione | Default |
 | :--- | :--- | :--- | :--- |
 | **`LUBELOGGER_API_KEY`** (o `LUBELOGGER_APIKEY`) | **Sì** | API Key generata dall'interfaccia LubeLogger (*Profilo utente ➔ Manage API Keys*) | - |
-| **`LUBELOGGER_URL`** (o `LUBELOGGER_BASE_URL`) | No | URL base dell'istanza LubeLogger | `https://lubelogger.michelecapicchioni.com` |
+| **`LUBELOGGER_URL`** (o `LUBELOGGER_BASE_URL`) | Sì | URL base dell'istanza LubeLogger | *(obbligatoria)* |
 
 ---
 
