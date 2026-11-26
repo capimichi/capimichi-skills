@@ -13,7 +13,6 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `stremio` | libreria, progressi ed episodi visti su Stremio |
 | `trakt` | visioni, scrobbling e tracciamento su Trakt.tv; sync con Nuvio |
 | `mircrew-releases.org` | release, download e magnet/torrent su Mircrew |
-| `soulsync` | SoulSync, Navidrome, slskd: wishlist, import brani, storage |
 | `spotify` | ricerca pubblica di brani, album, artisti su Spotify |
 | `amazon-music` | album, tracce e link su Amazon Music |
 | `listenbrainz` | playlist su ListenBrainz |
