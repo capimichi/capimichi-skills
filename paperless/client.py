@@ -101,7 +101,17 @@ class PaperlessClient:
                 return resp.json()
             return resp.content
         except ImportError:
-            # Fallback a urllib standard se requests non è disponibile
+            # Fallback a urllib standard se requests non è disponibile.
+            # Il multipart non è implementato: i caricamenti di file richiedono
+            # requests, quindi qui falliscono con un errore esplicito invece di
+            # inviare solo il JSON dei metadati (che l'API rifiuta con 415).
+            if files:
+                raise RuntimeError(
+                    "Caricamento file non disponibile senza il modulo 'requests'. "
+                    "Installa le dipendenze: "
+                    "pip install -r $USER_SKILLS_DIR/paperless/requirements.txt"
+                )
+
             import urllib.request
             import urllib.error
 
@@ -290,8 +300,11 @@ class PaperlessClient:
 
         return self.request("api/documents/", params=params)
 
-    def get_document(self, doc_id: int) -> Dict[str, Any]:
-        return self.request(f"api/documents/{doc_id}/")
+    def get_document(self, doc_id: int, include_content: bool = True) -> Dict[str, Any]:
+        doc = self.request(f"api/documents/{doc_id}/")
+        if not include_content:
+            doc.pop("content", None)
+        return doc
 
     def update_document(self, doc_id: int, **fields) -> Dict[str, Any]:
         """

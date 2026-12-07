@@ -1,1 +1,4 @@
-# Nessuna dipendenza Python esterna (solo standard library).
+# requests serve per il caricamento dei file (multipart/form-data).
+# Senza requests la CLI funziona in sola lettura via urllib, ma `upload`
+# si interrompe con un errore che indica come installare le dipendenze.
+requests>=2.31
