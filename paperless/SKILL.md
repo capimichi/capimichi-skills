@@ -92,7 +92,12 @@ python3 $USER_SKILLS_DIR/paperless/cli.py download 1023 --original -o ~/Download
 
 ### D. Upload Documenti con Auto-Riparazione (`upload`)
 Invia nuovi documenti all'istanza Paperless per l'elaborazione OCR automatica.
-Include una funzione di verifica preventiva e riparazione dei PDF con `qpdf` per prevenire errori di elaborazione:
+Include una funzione di verifica preventiva e riparazione dei PDF con `qpdf` per prevenire errori di elaborazione.
+
+> **Prerequisito:** l'upload usa `requests` (multipart). Con solo la standard
+> library i comandi di lettura funzionano, ma `upload` si ferma con un errore
+> che chiede di installare le dipendenze:
+> `pip install -r $USER_SKILLS_DIR/paperless/requirements.txt`.
 
 ```bash
 # Upload semplice
