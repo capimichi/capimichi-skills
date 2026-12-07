@@ -30,3 +30,4 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `family/noemi/gifts` | foglio idee/regali per Noemi su Google Drive |
 | `whatsapp/backup` | backup chat WhatsApp su OneDrive |
 | `iss/prescription` | ricette mediche ISS (ordinarie/ripetitive) e stato richieste su servizionline.iss.sm |
+| `search` | ricerca web, pagine e contenuti aggiornati; **predefinita** per la ricerca. Per interazione o JS reale usa `[redacted]` |
