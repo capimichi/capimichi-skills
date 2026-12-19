@@ -26,7 +26,7 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `lubelogger` | auto: tagliandi, chilometri, rifornimenti, manutenzione, ricambi, bollo, revisione |
 | `ibkr` | portafoglio Interactive Brokers: posizioni, liquidità, conto, eseguiti (sola lettura) |
 | `paperless` | documenti, fatture, scontrini, testo OCR, upload e download su Paperless-ngx |
-| `amazon` | Amazon.it: carrello, ordini, prezzi |
+| `amazon` | Amazon.it: carrello, ordini, prezzi, recensioni |
 | `whatsapp/backup` | backup chat WhatsApp su OneDrive |
 | `iss/prescription` | ricette mediche ISS (ordinarie/ripetitive) e stato richieste su servizionline.iss.sm |
 | `search` | ricerca web, pagine e contenuti aggiornati; **predefinita** per la ricerca. Per interazione o JS reale usa `[redacted]` |

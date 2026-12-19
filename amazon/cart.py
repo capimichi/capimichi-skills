@@ -21,6 +21,7 @@ from browser import (
     check_amazon_login,
     launch_amazon_browser,
 )
+from inspect_product import extract_asin
 
 
 def get_cart_contents(headless: bool = True) -> Dict[str, Any]:
@@ -109,6 +110,120 @@ def get_cart_contents(headless: bool = True) -> Dict[str, Any]:
             pass
 
     return result
+
+
+def add_to_cart(asin_or_url: str, quantity: int = 1, headless: bool = True) -> Dict[str, Any]:
+    """
+    Aggiunge un articolo al carrello, riusando la sessione persistente.
+
+    Args:
+        asin_or_url: ASIN da 10 caratteri oppure URL completo del prodotto.
+        quantity: pezzi da aggiungere (minimo 1).
+        headless: se False apre una finestra visibile.
+
+    Returns:
+        Dizionario con asin, url, title, quantity, added, logged_in, cart_count e message.
+    """
+    asin = extract_asin(asin_or_url)
+    target_url = asin_or_url if asin_or_url.startswith("http") else f"{AMAZON_BASE_URL}/dp/{asin}"
+    quantity = max(1, int(quantity))
+
+    result: Dict[str, Any] = {
+        "asin": asin,
+        "url": target_url,
+        "title": "",
+        "quantity": quantity,
+        "added": False,
+        "logged_in": False,
+        "cart_count": None,
+        "message": "",
+    }
+
+    context = launch_amazon_browser(headless=headless)
+    page = context.pages[0] if context.pages else context.new_page()
+
+    try:
+        page.goto(target_url, wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(1200)
+        accept_cookies_if_present(page)
+
+        result["logged_in"] = check_amazon_login(page)["is_logged_in"]
+
+        try:
+            title_elem = page.locator("#productTitle").first
+            if title_elem.count() > 0:
+                result["title"] = title_elem.inner_text(timeout=2000).strip()
+        except Exception:
+            pass
+
+        # Quantità: il select del buybox esiste solo per alcuni prodotti.
+        if quantity > 1:
+            try:
+                qty_select = page.locator("#quantity, select[name='quantity']").first
+                if qty_select.count() > 0:
+                    qty_select.select_option(str(quantity), timeout=2000)
+                    page.wait_for_timeout(600)
+            except Exception:
+                pass
+
+        try:
+            page.wait_for_selector("#add-to-cart-button", timeout=15000)
+        except Exception:
+            result["message"] = "Pulsante 'Aggiungi al carrello' non presente: prodotto non acquistabile o pagina cambiata."
+            return result
+
+        page.click("#add-to-cart-button")
+        page.wait_for_timeout(3500)
+
+        # Amazon propone una garanzia/protezione acquisti subito dopo l'aggiunta.
+        for selector in [
+            "#attachSiNoCoverage",
+            "#siNoCoverage",
+            "input[name='continue'][value*='No']",
+            "button[name='continue']",
+        ]:
+            try:
+                button = page.locator(selector).first
+                if button.is_visible(timeout=1200):
+                    button.click()
+                    page.wait_for_timeout(1800)
+                    break
+            except Exception:
+                continue
+
+        body = _normalize_text(page.inner_text("body")[:6000])
+        result["added"] = (
+            "aggiunto al carrello" in body
+            or "/cart/" in page.url
+            or "subtotale carrello" in body
+        )
+
+        try:
+            count_elem = page.locator("#nav-cart-count").first
+            if count_elem.count() > 0:
+                result["cart_count"] = count_elem.inner_text(timeout=1000).strip()
+        except Exception:
+            pass
+
+        if not result["added"]:
+            result["message"] = "Aggiunta non confermata dalla pagina: verificare il carrello."
+        elif not result["logged_in"]:
+            result["message"] = "Aggiunto, ma senza login il carrello ospite non viene conservato."
+
+        if not headless:
+            print("[INFO] Finestra visibile: chiusura automatica tra 3 secondi...")
+            page.wait_for_timeout(3000)
+    finally:
+        try:
+            context.close()
+        except Exception:
+            pass
+
+    return result
+
+
+def _normalize_text(text: str) -> str:
+    return " ".join((text or "").split()).lower()
 
 
 def main():

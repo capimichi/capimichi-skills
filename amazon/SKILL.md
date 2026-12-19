@@ -1,6 +1,6 @@
 ---
 name: amazon
-description: Skill per navigare su Amazon (Amazon.it) con un browser virtuale stealth (CloakBrowser/Playwright). Gestisce il login manuale a video e salva in modo persistente la sessione, i cookie e i profili nelle directory conformi allo standard XDG.
+description: Skill per navigare su Amazon (Amazon.it) con un browser virtuale stealth (CloakBrowser/Playwright). Gestisce il login manuale a video e salva in modo persistente la sessione, i cookie e i profili nelle directory conformi allo standard XDG. Comandi: ricerca, ispezione prodotto, recensioni, carrello (lettura e aggiunta), ordini.
 ---
 
 # Amazon Browser Automation Skill
@@ -106,21 +106,91 @@ python3 $USER_SKILLS_DIR/amazon/cli.py cart
 python3 $USER_SKILLS_DIR/amazon/cli.py cart --json
 ```
 
-### D. Storico Ordini Recenti (`orders`)
-Consulta gli ultimi ordini effettuati sul proprio account Amazon.it (richiede login).
-Per default apre la pagina di dettaglio di ogni ordine per elencare **tutti** gli articoli
-(con quantità e prezzo), non solo quelli visibili nella lista.
+### D. Aggiungere al Carrello (`add`)
+Aggiunge un articolo al carrello usando la sessione persistente. Accetta ASIN o URL,
+gestisce il select della quantità e chiude da solo l'interstitial con cui Amazon
+propone la protezione acquisti. **Modifica lo stato dell'account**: usarlo solo su
+richiesta esplicita dell'utente.
 
 ```bash
-# Mostra gli ultimi 5 ordini con tutti gli articoli
+# Aggiunge un pezzo
+python3 $USER_SKILLS_DIR/amazon/cli.py add B07RLZ4PWD
+
+# Aggiunge due pezzi da un URL
+python3 $USER_SKILLS_DIR/amazon/cli.py add "https://www.amazon.it/dp/B07RLZ4PWD" --quantity 2
+
+# Output JSON (esito, titolo, numero articoli nel carrello)
+python3 $USER_SKILLS_DIR/amazon/cli.py add B07RLZ4PWD --json
+```
+
+Se la pagina non conferma l'aggiunta (prodotto non acquistabile, layout cambiato),
+il comando riporta esito "NON confermato": in quel caso verificare con `cart`.
+
+### E. Recensioni (`reviews`)
+Legge la pagina pubblica delle recensioni: voto medio, numero di valutazioni e le
+recensioni testuali con titolo, stelle, data, autore, acquisto verificato e voti di
+utilità. Utile per valutare un prodotto prima di consigliarlo, non solo la media.
+
+```bash
+# Prima pagina (10 recensioni)
+python3 $USER_SKILLS_DIR/amazon/cli.py reviews B07RLZ4PWD
+
+# Due pagine, mostrando solo le prime 5 recensioni
+python3 $USER_SKILLS_DIR/amazon/cli.py reviews B07RLZ4PWD --pages 2 --max 5
+
+# Output JSON completo, per analizzare i temi ricorrenti
+python3 $USER_SKILLS_DIR/amazon/cli.py reviews B07RLZ4PWD --json
+```
+
+Se Amazon mostra la verifica anti-robot, il comando lo segnala: rilanciarlo con
+`--visible` e completare a mano se necessario.
+
+### F. Storico Ordini (`orders`)
+
+Consulta lo storico ordini: elenco recente, **ricerca per parola chiave**, **filtro
+per anno** e **dettaglio di un singolo ordine**. Per default apre la pagina di
+dettaglio di ogni ordine per elencare **tutti** gli articoli (con quantità, prezzo
+e totale), non solo quelli visibili nella lista.
+
+```bash
+# Ultimi 5 ordini con tutti gli articoli
 python3 $USER_SKILLS_DIR/amazon/cli.py orders
 
-# Mostra gli ultimi 10 ordini in formato JSON
+# Ultimi 10 ordini in formato JSON
 python3 $USER_SKILLS_DIR/amazon/cli.py orders --limit 10 --json
 
 # Modalità veloce: non apre i dettagli, elenca solo gli articoli visibili in lista
 python3 $USER_SKILLS_DIR/amazon/cli.py orders --limit 10 --no-details
+
+# Cerca nello storico per parola chiave (tutti gli anni, paginato)
+python3 $USER_SKILLS_DIR/amazon/cli.py orders --search "lavatrice"
+
+# Solo un anno preciso
+python3 $USER_SKILLS_DIR/amazon/cli.py orders --year 2020 --limit 50
+
+# Ricerca + anno (Amazon ignora il filtro anno sulla pagina di ricerca:
+# il filtro viene applicato client-side sulla data di ogni risultato)
+python3 $USER_SKILLS_DIR/amazon/cli.py orders --search "candy" --year 2020
+
+# Dettaglio completo di un ordine già noto (data, stato, totale, articoli, fattura)
+python3 $USER_SKILLS_DIR/amazon/cli.py orders show 407-0887448-1865939
+
+# Stesso dettaglio in JSON
+python3 $USER_SKILLS_DIR/amazon/cli.py orders show 407-0887448-1865939 --json
 ```
+
+Note di implementazione:
+
+- La ricerca usa `/your-orders/search?search=…&page=N`; il filtro anno usa
+  `?timeFilter=year-YYYY` con paginazione `startIndex`.
+- L'ID ordine accettato da `orders show` ha forma `123-1234567-1234567`
+  (oppure `D01-…` per gli ordini digitali).
+- Se una pagina non contiene più il layout atteso, il comando non restituisce
+  un elenco vuoto silenzioso: salva uno screenshot in
+  `$XDG_CACHE_HOME/amazon/screenshots/` e riporta un `warning` nel JSON.
+- `--json` emette solo dati su stdout, ma la libreria `cloakbrowser` può
+  stampare un avviso di aggiornamento prima del JSON: per il parsing filtrare
+  dalla prima riga che inizia con `{`.
 
 ---
 
