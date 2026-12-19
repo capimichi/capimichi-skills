@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Amazon CLI Entrypoint.
-Automazione e navigazione su Amazon.it con CloakBrowser: login, stato sessione, ricerca, ispezione prodotti, carrello e ordini.
+Automazione e navigazione su Amazon.it con CloakBrowser: login, stato sessione, ricerca, ispezione prodotti, recensioni, carrello (lettura e aggiunta) e ordini.
 """
 
 import argparse
@@ -129,48 +129,120 @@ def cmd_cart(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_orders(args: argparse.Namespace) -> int:
-    from orders import get_amazon_orders
-    data = get_amazon_orders(limit=args.limit, headless=not args.visible, fetch_details=not args.no_details)
+def cmd_add(args: argparse.Namespace) -> int:
+    from cart import add_to_cart
+    data = add_to_cart(args.target, quantity=args.quantity, headless=not args.visible)
 
     if args.as_json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
         return 0
 
     print("=" * 70)
-    print("📦 I MIEI ORDINI AMAZON.IT")
+    print("🛒 AGGIUNTA AL CARRELLO AMAZON.IT")
     print("=" * 70)
+    print(f"🆔 ASIN:      {data['asin']}")
+    if data["title"]:
+        print(f"📦 Articolo:  {data['title'][:100]}")
+    print(f"🔢 Quantità:  {data['quantity']}")
+    print(f"🟢 Esito:     {'aggiunto' if data['added'] else 'NON confermato'}")
+    if data["cart_count"] is not None:
+        print(f"🧺 Carrello:  {data['cart_count']} articolo/i")
+    if data["message"]:
+        print(f"ℹ️  {data['message']}")
+    print(f"🔗 Link:      {data['url']}")
+    print("=" * 70)
+    return 0
 
-    if not data["logged_in"]:
-        print("❌ Non risulti autenticato!")
-        print("Esegui prima il comando per effettuare il login manuale:")
-        print("  python3 amazon/cli.py login")
-        print("=" * 70)
+
+def cmd_reviews(args: argparse.Namespace) -> int:
+    from reviews import get_reviews
+    data = get_reviews(args.target, pages=args.pages, headless=not args.visible)
+
+    reviews = data["reviews"]
+    if args.max is not None:
+        reviews = reviews[: args.max]
+    data["reviews"] = reviews
+
+    if args.as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
         return 0
 
-    print(f"Ordini estratti: {data['orders_count']}")
-    print("-" * 70)
+    print("=" * 75)
+    print(f"⭐ RECENSIONI AMAZON.IT — {data['asin']}")
+    print("=" * 75)
+    if data["rating"]:
+        print(f"Valutazione: {data['rating']}" + (f" — {data['total_ratings']}" if data["total_ratings"] else ""))
+    if not reviews:
+        if data["blocked"]:
+            print("❌ Pagina protetta da verifica: riprovare con --visible.")
+        else:
+            print("Nessuna recensione testuale trovata.")
+        print("=" * 75)
+        return 0
 
-    if not data["orders"]:
-        print("Nessun ordine trovato nella pagina recente.")
-    else:
-        for idx, o in enumerate(data["orders"], 1):
-            print(f"\n{idx}. Ordine #{o['order_id'] or 'N/D'}")
-            print(f"   📅 Data: {o['order_date'] or 'N/D'}  |  💰 Totale: {o['total'] or 'N/D'} €")
-            if o["recipient"]:
-                print(f"   👤 Destinatario: {o['recipient']}")
-            if o.get("items_detail"):
-                print("   Articoli:")
-                for item in o["items_detail"]:
-                    qty = f"{item['quantity']} × " if item["quantity"] > 1 else ""
-                    price = f" — {item['price']} €" if item["price"] else ""
-                    print(f"     • {qty}{item['title'][:80]}{price}")
-            elif o["items"]:
-                print("   Articoli:")
-                for item in o["items"]:
-                    print(f"     • {item[:80]}")
+    print("-" * 75)
+    for idx, rev in enumerate(reviews, 1):
+        stars = "★" * int(round(rev["rating"])) + "☆" * (5 - int(round(rev["rating"])))
+        verified = " · acquisto verificato" if rev["verified"] else ""
+        print(f"\n{idx}. {stars} {rev['title'] or '(senza titolo)'}")
+        meta = rev["date"] or ""
+        if rev["author"]:
+            meta = f"{meta} · {rev['author']}" if meta else rev["author"]
+        print(f"   {meta}{verified}")
+        if rev["body"]:
+            print(f"   {rev['body'][:600]}")
+        if rev["helpful"]:
+            print(f"   👍 {rev['helpful']}")
 
-    print("\n" + "=" * 70)
+    print("\n" + "=" * 75)
+    return 0
+
+
+def cmd_orders(args: argparse.Namespace) -> int:
+    from orders import _print_orders_text, get_amazon_orders
+
+    year = getattr(args, "year", None)
+    if year is not None and not 1990 <= year <= 2100:
+        print(f"Errore: anno non valido ({year}). Usa un anno reale, es. --year 2020.", file=sys.stderr)
+        return 2
+
+    data = get_amazon_orders(
+        limit=args.limit,
+        headless=not args.visible,
+        fetch_details=not args.no_details,
+        search=getattr(args, "search", None),
+        year=year,
+    )
+
+    if args.as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 0
+
+    _print_orders_text(data)
+    return 0
+
+
+def cmd_order_show(args: argparse.Namespace) -> int:
+    import re
+
+    from orders import _print_order_detail_text, get_order_detail
+
+    order_id = args.order_id.strip()
+    if not re.fullmatch(r"(?:[0-9]{3}|D01)-[0-9]{7}-[0-9]{7}", order_id):
+        print(
+            f"Errore: '{order_id}' non è un ID ordine valido. "
+            "Formato atteso: 407-0887448-1865939",
+            file=sys.stderr,
+        )
+        return 2
+
+    data = get_order_detail(order_id, headless=not args.visible)
+
+    if args.as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 0
+
+    _print_order_detail_text(data)
     return 0
 
 
@@ -212,8 +284,39 @@ def build_parser() -> argparse.ArgumentParser:
     cart.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
     cart.set_defaults(func=cmd_cart)
 
-    orders = sub.add_parser("orders", help="Mostra gli ordini recenti su Amazon.it (richiede sessione autenticata).")
-    orders.add_argument("--limit", "-l", type=int, default=5, help="Numero di ordini da mostrare (default: 5).")
+    add = sub.add_parser("add", help="Aggiunge un articolo al carrello per ASIN (10 caratteri) o URL.")
+    add.add_argument("target", help="ASIN (10 caratteri) o URL del prodotto.")
+    add.add_argument("--quantity", "-q", type=int, default=1, help="Pezzi da aggiungere (default: 1).")
+    add.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
+    add.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    add.set_defaults(func=cmd_add)
+
+    reviews = sub.add_parser("reviews", help="Legge le recensioni di un prodotto per ASIN o URL.")
+    reviews.add_argument("target", help="ASIN (10 caratteri) o URL del prodotto.")
+    reviews.add_argument("--pages", "-p", type=int, default=1, help="Pagine di recensioni da leggere, 10 per pagina (default: 1).")
+    reviews.add_argument("--max", "-m", type=int, default=None, help="Numero massimo di recensioni da mostrare.")
+    reviews.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
+    reviews.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    reviews.set_defaults(func=cmd_reviews)
+
+    orders = sub.add_parser(
+        "orders",
+        help="Elenco, ricerca per parola chiave o per anno degli ordini (richiede sessione autenticata).",
+    )
+    orders.add_argument("--limit", "-l", type=int, default=5, help="Numero massimo di ordini da mostrare (default: 5).")
+    orders.add_argument(
+        "--search",
+        "-s",
+        metavar="TESTO",
+        help="Cerca nello storico ordini per parola chiave (es. \"lavatrice\").",
+    )
+    orders.add_argument(
+        "--year",
+        "-y",
+        type=int,
+        metavar="ANNO",
+        help="Filtra per anno di acquisto (es. 2020). Combinabile con --search.",
+    )
     orders.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
     orders.add_argument(
         "--no-details",
@@ -222,6 +325,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     orders.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
     orders.set_defaults(func=cmd_orders)
+
+    orders_sub = orders.add_subparsers(dest="orders_command", metavar="<sottocomando>")
+    show = orders_sub.add_parser("show", help="Mostra il dettaglio completo di un singolo ordine.")
+    show.add_argument("order_id", help="ID ordine, es. 407-0887448-1865939.")
+    show.add_argument(
+        "--visible",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Mostra il browser durante l'esecuzione.",
+    )
+    show.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Output in formato JSON.",
+    )
+    show.set_defaults(func=cmd_order_show)
 
     return parser
 
