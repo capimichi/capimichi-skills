@@ -75,10 +75,15 @@ appartengono.
 Ogni skill vive in una sottocartella dedicata con:
 
 1. **`SKILL.md`** (obbligatorio): scopo del servizio, tabella delle variabili
-   d'ambiente (con default se esistono), comandi pronti nella forma
-   `python3 $USER_SKILLS_DIR/<skill>/cli.py <comando>`.
-2. **`cli.py`** (obbligatorio): unico entrypoint della skill, con `argparse`.
-   - un parser principale con sottocomandi (`add_subparsers`);
+   d'ambiente (con default se esistono), comandi pronti. Se la skill espone una CLI,
+   i comandi hanno la forma `python3 $USER_SKILLS_DIR/<skill>/cli.py <comando>`.
+2. **`cli.py`**: obbligatorio quando la skill aggiunge logica propria (chiamate API,
+   automazione, trasformazione dati). Una skill che si limita a documentare l'uso di
+   eseguibili nativi già disponibili (es. `notmuch`, `himalaya`, `mbsync`) può essere
+   **solo documentazione**: nessun `cli.py`, e `SKILL.md` contiene i comandi esatti da
+   eseguire e le procedure da seguire.
+   Un `cli.py`, quando c'è:
+   - ha un parser principale con sottocomandi (`add_subparsers`);
    - `help=` su ogni sottocomando e opzione, così `--help` documenta tutto;
    - `--json` sui comandi che restituiscono dati, per gli agenti.
 3. **Moduli di supporto**: `cli.py` fa solo parsing, validazione di base,
