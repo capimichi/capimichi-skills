@@ -1,7 +1,9 @@
 # Capimichi Skills Hub
 
 Root: `$USER_SKILLS_DIR`. Scegli la skill dalla tabella e leggi `<dir>/SKILL.md`
-solo quando serve. Ogni skill si usa con `python3 $USER_SKILLS_DIR/<dir>/cli.py <comando>`.
+solo quando serve. Le skill con una CLI si usano con
+`python3 $USER_SKILLS_DIR/<dir>/cli.py <comando>`; le skill solo documentazione si
+seguono direttamente dal loro `SKILL.md`.
 
 Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKILL_RULES.md).
 
@@ -26,6 +28,7 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `lubelogger` | auto: tagliandi, chilometri, rifornimenti, manutenzione, ricambi, bollo, revisione |
 | `ibkr` | portafoglio Interactive Brokers: posizioni, liquidità, conto, eseguiti (sola lettura) |
 | `paperless` | documenti, fatture, scontrini, testo OCR, upload e download su Paperless-ngx |
+| `mail` | email, posta, caselle: ricerca, lettura e risposta alle email; **predefinita** per la posta |
 | `amazon` | Amazon.it: carrello, ordini, prezzi, recensioni |
 | `whatsapp/backup` | backup chat WhatsApp su OneDrive |
 | `iss/prescription` | ricette mediche ISS (ordinarie/ripetitive) e stato richieste su servizionline.iss.sm |
