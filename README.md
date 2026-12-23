@@ -32,4 +32,6 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `amazon` | Amazon.it: carrello, ordini, prezzi, recensioni |
 | `whatsapp/backup` | backup chat WhatsApp su OneDrive |
 | `iss/prescription` | ricette mediche ISS (ordinarie/ripetitive) e stato richieste su servizionline.iss.sm |
-| `search` | ricerca web, pagine e contenuti aggiornati; **predefinita** per la ricerca. Per interazione o JS reale usa `[redacted]` |
+| `search` | ricerca web e lettura pagine: smista a `searxng` o `crawl4ai`; **predefinita** per la ricerca |
+| `searxng` | query web, risultati, categorie e motori via SearXNG |
+| `crawl4ai` | contenuto completo di una pagina da URL, convertito in markdown |

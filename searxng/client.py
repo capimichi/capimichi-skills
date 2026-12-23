@@ -1,4 +1,4 @@
-"""HTTP client per lo stack di ricerca locale (SearXNG + Crawl4AI via Traefik/Sablier)."""
+"""HTTP client per SearXNG (stack locale dietro Traefik/Sablier)."""
 
 import os
 import sys
@@ -10,11 +10,10 @@ try:
 except ImportError:
     sys.exit(
         "Errore: modulo 'httpx' non trovato. Installa le dipendenze: "
-        "pip install -r $USER_SKILLS_DIR/search/requirements.txt"
+        "pip install -r $USER_SKILLS_DIR/searxng/requirements.txt"
     )
 
 SEARXNG_URL = os.environ.get("SEARXNG_URL", "http://searxng.localhost").rstrip("/")
-CRAWL4AI_URL = os.environ.get("CRAWL4AI_URL", "http://crawl4ai.localhost").rstrip("/")
 
 # Sablier tiene la richiesta finché il container non è pronto: serve margine.
 TIMEOUT = 90.0
@@ -106,24 +105,6 @@ def search(query, limit=10, categories="general", language="all", time_range=Non
         ],
         "answers": data.get("answers", []),
         "suggestions": data.get("suggestions", []),
-    }
-
-
-def read(url):
-    token = os.environ.get("CRAWL4AI_API_TOKEN")
-    if not token:
-        sys.exit("Errore: variabile CRAWL4AI_API_TOKEN non trovata nell'ambiente.")
-
-    response = _request(
-        "POST",
-        f"{CRAWL4AI_URL}/md",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"url": url},
-    )
-    data = response.json()
-    return {
-        "url": data.get("url", url),
-        "markdown": data.get("markdown", ""),
     }
 
 

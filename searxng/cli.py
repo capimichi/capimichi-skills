@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""CLI della skill search: SearXNG per la ricerca, Crawl4AI per le pagine."""
+"""CLI della skill searxng: ricerca web tramite SearXNG."""
 
 import argparse
 import json
 import sys
 
-from client import engines, read, search
+from client import engines, search
 
 
 def _print_results(data):
@@ -41,15 +41,6 @@ def _search(args):
     return 0
 
 
-def _read(args):
-    data = read(args.url)
-    if args.json:
-        print(json.dumps(data, ensure_ascii=False, indent=2))
-    else:
-        print(data["markdown"])
-    return 0
-
-
 def _engines(args):
     data = engines()
     if args.json:
@@ -63,9 +54,7 @@ def _engines(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Ricerca web via SearXNG e lettura pagine via Crawl4AI."
-    )
+    parser = argparse.ArgumentParser(description="Ricerca web tramite SearXNG.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     command = sub.add_parser("search", help="Cerca sul web con SearXNG")
@@ -80,11 +69,6 @@ def main():
     )
     command.add_argument("--json", action="store_true", help="Output JSON")
     command.set_defaults(func=_search)
-
-    command = sub.add_parser("read", help="Legge una pagina come markdown con Crawl4AI")
-    command.add_argument("url", help="URL da leggere")
-    command.add_argument("--json", action="store_true", help="Output JSON")
-    command.set_defaults(func=_read)
 
     command = sub.add_parser("engines", help="Elenca motori e categorie di SearXNG")
     command.add_argument("--json", action="store_true", help="Output JSON")
