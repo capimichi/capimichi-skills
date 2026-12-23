@@ -1,47 +1,35 @@
-# search — ricerca web locale (SearXNG + Crawl4AI)
+---
+name: search
+description: "Punto di ingresso per la ricerca web: smista alla skill searxng per cercare e alla skill crawl4ai per leggere il contenuto di una pagina."
+---
 
-Ricerca sul web e lettura di pagine tramite uno stack self-hosted esposto da Traefik.
-I container si avviano da soli alla prima richiesta (Sablier) e si fermano dopo 15
-minuti di inattività: la prima chiamata dopo una pausa può richiedere qualche secondo.
+# search — smistamento ricerca web
 
-## Variabili d'ambiente
+Questa skill non esegue comandi propri: indica quale skill usare.
 
-| Variabile | Default | Uso |
-| --- | --- | --- |
-| `SEARXNG_URL` | `http://searxng.localhost` | endpoint di ricerca |
-| `CRAWL4AI_URL` | `http://crawl4ai.localhost` | endpoint di lettura pagine |
-| `CRAWL4AI_API_TOKEN` | — | obbligatoria per `read` |
+| Obiettivo | Skill | Comando |
+| :--- | :--- | :--- |
+| Cercare sul web | `searxng` | `python3 $USER_SKILLS_DIR/searxng/cli.py search "query" --json` |
+| Elencare motori e categorie | `searxng` | `python3 $USER_SKILLS_DIR/searxng/cli.py engines --json` |
+| Leggere una pagina come markdown | `crawl4ai` | `python3 $USER_SKILLS_DIR/crawl4ai/cli.py read "URL" --json` |
 
-## Comandi
+## Flusso tipico
 
-```bash
-# Cerca sul web
-python3 $USER_SKILLS_DIR/search/cli.py search "docker scale to zero"
+1. Cerca con `searxng` e scegli gli URL dai risultati (`title`, `url`, `snippet`).
+2. Leggi gli URL scelti con `crawl4ai` per ottenere il testo completo.
 
-# Risultati in JSON (per agenti)
-python3 $USER_SKILLS_DIR/search/cli.py search "query" --limit 5 --json
+## Quando usarle
 
-# Leggi una pagina come markdown
-python3 $USER_SKILLS_DIR/search/cli.py read "https://example.com"
-
-# Elenca motori e categorie
-python3 $USER_SKILLS_DIR/search/cli.py engines
-```
-
-## Quando usarla
-
-- servono informazioni aggiornate o non presenti nei dati del modello;
-- serve il contenuto completo di una pagina, non solo lo snippet;
-- la ricerca deve restare locale e senza API a pagamento.
-
-Per interazioni che richiedono un browser reale (login, click, JS complesso) usa
-`[redacted]`.
+- `searxng`: informazioni aggiornate o non presenti nei dati del modello,
+  basta lo snippet.
+- `crawl4ai`: serve il contenuto integrale di una pagina o una conversione in
+  markdown.
+- Per interazioni che richiedono un browser reale (login, click, JS complesso)
+  usa `[redacted]`.
 
 ## Note
 
-- `search` restituisce snippet: per il testo integrale usa `read` sull'URL.
-- Se lo stack è fermo, avvia Traefik e Sablier:
-  `docker compose -f ~/.config/traefik/docker-compose.yml up -d` e
-  `docker compose -f ~/.config/sablier/docker-compose.yml up -d`.
-- Se un container è stato rimosso con `down`, Sablier non può riavviarlo: esegui
-  `docker compose up -d` una volta nella sua cartella.
+- Entrambe le skill usano lo stack locale dietro Traefik/Sablier: la prima
+  chiamata dopo una pausa può richiedere qualche secondo.
+- Le variabili d'ambiente e i dettagli operativi sono nelle rispettive
+  `SKILL.md` (`searxng`, `crawl4ai`).
