@@ -9,7 +9,7 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 
 | Dir | Usala quando si parla di |
 | :--- | :--- |
-| `ticktick` | task, to-do, scadenze, promemoria, progetti. **Predefinita** per i task |
+| `opentodo` | task, to-do, scadenze, promemoria, progetti su OpenTodo. **Predefinita** per i task |
 | `google/tasks` | Google Tasks, solo se nominato esplicitamente |
 | `nuvio` | cronologia di visione, film e serie salvati su Nuvio |
 | `stremio` | libreria, progressi ed episodi visti su Stremio |
