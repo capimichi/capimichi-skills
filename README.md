@@ -35,3 +35,4 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `search` | ricerca web e lettura pagine: smista a `searxng` o `crawl4ai`; **predefinita** per la ricerca |
 | `searxng` | query web, risultati, categorie e motori via SearXNG |
 | `crawl4ai` | contenuto completo di una pagina da URL, convertito in markdown |
+| `plannotator` | rivedere o esaminare un piano o un diff nel browser con Plannotator: plan review e code review su richiesta |
