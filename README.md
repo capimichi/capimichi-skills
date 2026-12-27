@@ -24,7 +24,8 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `worldfilia` | campagne affiliate, conversioni, lead e pixel su Worldfilia |
 | `meta` | Meta Ads Manager, campagne, Business Suite |
 | `google/search-console` | indicizzazione, errori di scansione, ispezione URL, canonical, sitemap, performance su Search Console |
-| `google/browser` | ricerche su Google, apertura siti ed estrazione dati via browser |
+| `google/browser` | ricerche su Google, apertura siti ed estrazione dati via CloakBrowser su profilo dedicato (nessuna sessione personale) |
+| `chrome-playwright` | Chrome reale con le sessioni loggate via Playwright Extension: navigare, snapshot, click, screenshot |
 | `lubelogger` | auto: tagliandi, chilometri, rifornimenti, manutenzione, ricambi, bollo, revisione |
 | `ibkr` | portafoglio Interactive Brokers: posizioni, liquidità, conto, eseguiti (sola lettura) |
 | `paperless` | documenti, fatture, scontrini, testo OCR, upload e download su Paperless-ngx |
