@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Amazon CLI Entrypoint.
-Automazione e navigazione su Amazon.it con CloakBrowser: login, stato sessione, ricerca, ispezione prodotti, recensioni, carrello (lettura e aggiunta) e ordini.
+Automazione e navigazione su Amazon.it con CloakBrowser: login, stato sessione, ricerca, ispezione prodotti, recensioni, carrello (lettura e aggiunta), liste dei desideri (lettura, aggiunta e rimozione) e ordini.
 """
 
 import argparse
@@ -246,6 +246,58 @@ def cmd_order_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lists(args: argparse.Namespace) -> int:
+    from lists import _print_lists_text, get_wishlists
+
+    data = get_wishlists(headless=not args.visible)
+
+    if args.as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 0
+
+    _print_lists_text(data)
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    from lists import _print_wishlist_text, get_wishlist
+
+    data = get_wishlist(args.list_ref, headless=not args.visible)
+
+    if args.as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 2 if data["error"] else 0
+
+    _print_wishlist_text(data)
+    return 2 if data["error"] else 0
+
+
+def cmd_list_add(args: argparse.Namespace) -> int:
+    from lists import _print_list_add_text, add_to_wishlist
+
+    data = add_to_wishlist(args.list_ref, args.target, headless=not args.visible)
+
+    if args.as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 2 if data["error"] else 0
+
+    _print_list_add_text(data)
+    return 2 if data["error"] else 0
+
+
+def cmd_list_remove(args: argparse.Namespace) -> int:
+    from lists import _print_list_remove_text, remove_from_wishlist
+
+    data = remove_from_wishlist(args.list_ref, args.target, headless=not args.visible)
+
+    if args.as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+        return 2 if data["error"] else 0
+
+    _print_list_remove_text(data)
+    return 2 if data["error"] else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cli.py",
@@ -343,6 +395,37 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output in formato JSON.",
     )
     show.set_defaults(func=cmd_order_show)
+
+    lists = sub.add_parser("lists", help="Elenca le liste dei desideri dell'account Amazon.it.")
+    lists.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
+    lists.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    lists.set_defaults(func=cmd_lists)
+
+    list_cmd = sub.add_parser("list", help="Mostra il contenuto di una lista dei desideri (per ID o nome esatto).")
+    list_cmd.add_argument("list_ref", help="ID della lista (13 caratteri) oppure nome esatto.")
+    list_cmd.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
+    list_cmd.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    list_cmd.set_defaults(func=cmd_list)
+
+    add_list = sub.add_parser(
+        "list-add",
+        help="Aggiunge un articolo a una lista dei desideri. Modifica l'account: solo su richiesta esplicita.",
+    )
+    add_list.add_argument("list_ref", help="ID della lista (13 caratteri) oppure nome esatto.")
+    add_list.add_argument("target", help="ASIN (10 caratteri) o URL del prodotto.")
+    add_list.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
+    add_list.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    add_list.set_defaults(func=cmd_list_add)
+
+    remove_list = sub.add_parser(
+        "list-remove",
+        help="Toglie un articolo da una lista dei desideri. Modifica l'account: solo su richiesta esplicita.",
+    )
+    remove_list.add_argument("list_ref", help="ID della lista (13 caratteri) oppure nome esatto.")
+    remove_list.add_argument("target", help="ASIN (10 caratteri) o URL del prodotto.")
+    remove_list.add_argument("--visible", action="store_true", help="Mostra il browser durante l'esecuzione.")
+    remove_list.add_argument("--json", dest="as_json", action="store_true", help="Output in formato JSON.")
+    remove_list.set_defaults(func=cmd_list_remove)
 
     return parser
 

@@ -29,7 +29,7 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `ibkr` | portafoglio Interactive Brokers: posizioni, liquidità, conto, eseguiti (sola lettura) |
 | `paperless` | documenti, fatture, scontrini, testo OCR, upload e download su Paperless-ngx |
 | `mail` | email, posta, caselle: ricerca, lettura e risposta alle email; **predefinita** per la posta |
-| `amazon` | Amazon.it: carrello, ordini, prezzi, recensioni |
+| `amazon` | Amazon.it: carrello, liste dei desideri, ordini, prezzi, recensioni |
 | `whatsapp/backup` | backup chat WhatsApp su OneDrive |
 | `iss/prescription` | ricette mediche ISS (ordinarie/ripetitive) e stato richieste su servizionline.iss.sm |
 | `search` | ricerca web e lettura pagine: smista a `searxng` o `crawl4ai`; **predefinita** per la ricerca |

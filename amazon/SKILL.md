@@ -1,11 +1,11 @@
 ---
 name: amazon
-description: Skill per navigare su Amazon (Amazon.it) con un browser virtuale stealth (CloakBrowser/Playwright). Gestisce il login manuale a video e salva in modo persistente la sessione, i cookie e i profili nelle directory conformi allo standard XDG. Comandi: ricerca, ispezione prodotto, recensioni, carrello (lettura e aggiunta), ordini.
+description: Skill per navigare su Amazon (Amazon.it) con un browser virtuale stealth (CloakBrowser/Playwright). Gestisce il login manuale a video e salva in modo persistente la sessione, i cookie e i profili nelle directory conformi allo standard XDG. Comandi: ricerca, ispezione prodotto, recensioni, carrello (lettura e aggiunta), liste dei desideri (lettura, aggiunta e rimozione), ordini.
 ---
 
 # Amazon Browser Automation Skill
 
-Questa skill fornisce gli strumenti per automatizzare la navigazione, la ricerca di prodotti, l'ispezione dei dettagli, la consultazione del carrello e la visualizzazione degli ordini su **Amazon.it** tramite un browser virtuale stealth (**CloakBrowser** basato su Playwright).
+Questa skill fornisce gli strumenti per automatizzare la navigazione, la ricerca di prodotti, l'ispezione dei dettagli, la consultazione del carrello, la gestione delle liste dei desideri e la visualizzazione degli ordini su **Amazon.it** tramite un browser virtuale stealth (**CloakBrowser** basato su Playwright).
 
 Il flusso di autenticazione è progettato per la massima affidabilità:
 1. L'utente effettua il **login iniziale a mano** in una finestra visibile del browser (gestendo OTP, 2FA, passkey o app confirmation).
@@ -191,6 +191,49 @@ Note di implementazione:
 - `--json` emette solo dati su stdout, ma la libreria `cloakbrowser` può
   stampare un avviso di aggiornamento prima del JSON: per il parsing filtrare
   dalla prima riga che inizia con `{`.
+
+### G. Liste dei desideri (`lists`, `list`, `list-add`, `list-remove`)
+Gestisce le **Liste** (liste dei desideri) dell'account: elenco delle liste,
+contenuto di una lista, aggiunta e rimozione di articoli. Una lista si indica per
+**ID** (es. `2GP4WB48K3TE6`) oppure per **nome esatto** (case-insensitive).
+
+> [!WARNING]
+> `list-add` e `list-remove` **modificano l'account**: eseguirli solo su richiesta
+> esplicita dell'utente. Entrambi verificano sempre l'esito rileggendo la lista:
+> `count` nel JSON è il numero di articoli letto dopo la scrittura, non stimato.
+> Un ASIN già presente è un no-op idempotente (`already_present: true`,
+> `added: false`). `list-remove` ritenta con i filtri `all`/`purchased` se l'articolo
+> non compare con il filtro predefinito (acquistati nascosti).
+
+```bash
+# Elenco delle liste (ID, nome, privacy)
+python3 $USER_SKILLS_DIR/amazon/cli.py lists
+python3 $USER_SKILLS_DIR/amazon/cli.py lists --json
+
+# Contenuto di una lista (tutte le righe, con scroll progressivo)
+python3 $USER_SKILLS_DIR/amazon/cli.py list "Michele"
+python3 $USER_SKILLS_DIR/amazon/cli.py list 2GP4WB48K3TE6 --json
+
+# Aggiunge un articolo a una lista (ASIN o URL)
+python3 $USER_SKILLS_DIR/amazon/cli.py list-add "Michele" B07RLZ4PWD --json
+
+# Toglie un articolo da una lista (ASIN o URL)
+python3 $USER_SKILLS_DIR/amazon/cli.py list-remove "Michele" B07RLZ4PWD --json
+```
+
+Note:
+
+- La voce `lists` include anche tipi non standard (Baby Registry, lista della spesa
+  Alexa): `list`/`list-add`/`list-remove` su quelle rispondono con errore esplicito,
+  perché gestiscono solo le liste dei desideri.
+- `--json` emette tutti i campi (`logged_in`, `list`, `items`, `count`, `error`,
+  `warning`); un errore (lista inesistente, ASIN non valido, tipo non supportato)
+  esce con codice 2.
+- Se il layout non è quello atteso, viene salvato uno screenshot in
+  `$XDG_CACHE_HOME/amazon/screenshots/` e il campo `warning` lo segnala.
+- Il menu a tendina della pagina prodotto aggiunge direttamente alla lista scelta
+  (nessuna conferma intermedia); per questo la presenza dell'articolo viene
+  controllata prima della scrittura.
 
 ---
 
