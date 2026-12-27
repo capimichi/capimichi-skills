@@ -9,33 +9,29 @@ import sys
 from datetime import datetime, timezone
 
 from client import (
-    REDIRECT_URI,
-    exchange_code_for_token,
     fetch_nuvio_history,
-    get_client_credentials,
     load_trakt_config,
+    poll_device_token,
     push_to_trakt,
+    request_device_code,
 )
 
 
 def cmd_auth(args: argparse.Namespace) -> int:
-    """Autenticazione OAuth con Trakt.tv tramite PIN."""
-    if not args.pin:
-        client_id, _ = get_client_credentials()
-        url = (
-            "https://trakt.tv/oauth/authorize?response_type=code"
-            f"&client_id={client_id}&redirect_uri={REDIRECT_URI}"
-        )
-        print("=" * 60)
-        print("🔐 AUTENTICAZIONE TRAKT.TV")
-        print("=" * 60)
-        print(f"\n1. Apri questo link nel browser:\n   {url}")
-        print("\n2. Accedi e autorizza l'applicazione.")
-        print("3. Copia il codice PIN mostrato a video.")
-        print("4. Esegui: python3 cli.py auth --pin <CODICE>\n")
-        return 0
-
-    tokens = exchange_code_for_token(args.pin)
+    """Autenticazione OAuth con Trakt.tv tramite Device Code Flow."""
+    device = request_device_code()
+    print("=" * 60)
+    print("🔐 AUTENTICAZIONE TRAKT.TV")
+    print("=" * 60)
+    print(f"\n1. Apri: {device['verification_url']}")
+    print(f"2. Inserisci il codice: {device['user_code']}")
+    print("3. Autorizza l'app per il tuo account Trakt.\n")
+    print("In attesa dell'autorizzazione...", flush=True)
+    tokens = poll_device_token(
+        device["device_code"],
+        interval=int(device.get("interval", 5)),
+        expires_in=int(device.get("expires_in", 600)),
+    )
     print("\n✅ Autenticazione riuscita! Imposta le seguenti variabili d'ambiente:")
     print(f'export TRAKT_ACCESS_TOKEN="{tokens.get("access_token")}"')
     print(f'export TRAKT_REFRESH_TOKEN="{tokens.get("refresh_token")}"')
@@ -125,8 +121,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True, metavar="<comando>")
 
-    auth = sub.add_parser("auth", help="Autenticazione OAuth con Trakt.tv tramite PIN.")
-    auth.add_argument("--pin", default=None, help="Codice PIN di autorizzazione fornito da Trakt.")
+    auth = sub.add_parser("auth", help="Autenticazione OAuth con Trakt.tv tramite Device Code Flow.")
     auth.set_defaults(func=cmd_auth)
 
     sync = sub.add_parser("sync", help="Sincronizza la cronologia di visione da Nuvio su Trakt.tv.")
