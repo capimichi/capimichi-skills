@@ -11,7 +11,7 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | :--- | :--- |
 | `opentodo` | task, to-do, scadenze, promemoria, progetti su OpenTodo. **Predefinita** per i task |
 | `google/tasks` | Google Tasks, solo se nominato esplicitamente |
-| `nuvio` | cronologia di visione, film e serie salvati su Nuvio |
+| `nuvio` | account Nuvio (sync): profili e overview, cronologia e progresso di visione, visti, libreria, collezioni, addons, export backup; aggiorna/rimuove dati |
 | `stremio` | libreria, progressi ed episodi visti su Stremio |
 | `trakt` | Trakt.tv: profilo e statistiche, ricerca/scoperta film e serie, dettagli e progresso, watchlist, raccolta, voti, cronologia, playback, calendario, liste, scrobbling, import cronologia da file JSON (es. cronologia Nuvio) |
 | `mircrew-releases.org` | release, download e magnet/torrent su Mircrew |
