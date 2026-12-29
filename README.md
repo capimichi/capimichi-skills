@@ -13,7 +13,7 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `google/tasks` | Google Tasks, solo se nominato esplicitamente |
 | `nuvio` | cronologia di visione, film e serie salvati su Nuvio |
 | `stremio` | libreria, progressi ed episodi visti su Stremio |
-| `trakt` | visioni, scrobbling e tracciamento su Trakt.tv; sync con Nuvio |
+| `trakt` | Trakt.tv: profilo e statistiche, ricerca/scoperta film e serie, dettagli e progresso, watchlist, raccolta, voti, cronologia, playback, calendario, liste, scrobbling, import cronologia da file JSON (es. cronologia Nuvio) |
 | `mircrew-releases.org` | release, download e magnet/torrent su Mircrew |
 | `spotify` | ricerca pubblica di brani, album, artisti su Spotify |
 | `amazon-music` | album, tracce e link su Amazon Music |
