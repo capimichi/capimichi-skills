@@ -37,3 +37,4 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `searxng` | query web, risultati, categorie e motori via SearXNG |
 | `crawl4ai` | contenuto completo di una pagina da URL, convertito in markdown |
 | `plannotator` | rivedere o esaminare un piano o un diff nel browser con Plannotator: plan review e code review su richiesta |
+| `telegram-llm` | bridge Telegram ↔ Claude Code in tmux: messaggi e note vocali dal telefono verso una sessione Claude attiva |

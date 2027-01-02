@@ -1,0 +1,2 @@
+# Nessuna dipendenza Python esterna (solo standard library).
+# Per i vocali serve il binario mlx_whisper nel PATH e ffmpeg.
