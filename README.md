@@ -38,3 +38,4 @@ Prima di aggiungere o modificare una skill leggi [`ADD_SKILL_RULES.md`](ADD_SKIL
 | `crawl4ai` | contenuto completo di una pagina da URL, convertito in markdown |
 | `plannotator` | rivedere o esaminare un piano o un diff nel browser con Plannotator: plan review e code review su richiesta |
 | `telegram-llm` | bridge Telegram ↔ Claude Code in tmux: messaggi e note vocali dal telefono verso una sessione Claude attiva |
+| `allkeyshop` | prezzi di giochi e key PC/console su AllKeyShop: ricerca giochi, offerte del giorno, dettaglio offerte per negozio, storico prezzi |
